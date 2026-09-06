@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String
+  rut           String?
+  department    String
+  role          String
+  pinHash       String
+  pinAttempts   Int            @default(0)
+  pinLockedUntil DateTime?
+  requests      Request[]
+  signatures    Signature[]
+  notifications Notification[]
+}
+
+model Request {
+  id          String         @id @default(uuid())
+  type        String
+  requesterId String
+  status      String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  data        Json
+  requester   User           @relation(fields: [requesterId], references: [id])
+  steps       ApprovalStep[]
+  attachments Attachment[]
+}
+
+model ApprovalRule {
+  id        Int     @id @default(autoincrement())
+  name      String
+  type      String
+  condition Json
+  priority  Int
+  actions   Json
+  isActive  Boolean @default(true)
+}
+
+model ApprovalStep {
+  id             String       @id @default(uuid())
+  requestId      String
+  stepOrder      Int
+  approverRole   String
+  assignedTo     String?
+  status         String
+  signedAt       DateTime?
+  signatureToken String?
+  comments       String?
+  request        Request      @relation(fields: [requestId], references: [id])
+  signatures     Signature[]
+}
+
+model Signature {
+  id         String       @id @default(uuid())
+  stepId     String
+  userId     String
+  action     String       @default("approve") // "approve" | "reject"
+  reason     String?
+  signedAt   DateTime     @default(now())
+  token      String
+  ipAddress  String?
+  step       ApprovalStep @relation(fields: [stepId], references: [id])
+  user       User         @relation(fields: [userId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String   // "approval_pending" | "request_approved" | "request_rejected" | "request_escalated"
+  message   String
+  requestId String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, read])
+}
+
+model Attachment {
+  id           String   @id @default(uuid())
+  requestId    String
+  fileName     String
+  mimeType     String
+  size         Int
+  storageKey   String   // nombre único del archivo en disco (backend/uploads)
+  uploadedById String
+  createdAt    DateTime @default(now())
+  request      Request  @relation(fields: [requestId], references: [id])
+}
