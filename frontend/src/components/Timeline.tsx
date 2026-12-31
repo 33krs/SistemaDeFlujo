@@ -2,14 +2,7 @@ import { CheckCircle, Clock, AlertTriangle, XCircle, MinusCircle } from 'lucide-
 import { useState } from 'react';
 import { SignatureModal } from './SignatureModal';
 import { apiFetch, ApiError } from '../lib/api';
-
-interface Step {
-  id: string;
-  approverRole: string;
-  status: string;
-  signedAt: string | null;
-  comments?: string | null;
-}
+import type { Step } from '../lib/requests';
 
 interface TimelineProps {
   steps: Step[];
@@ -76,7 +69,7 @@ export function Timeline({ steps, onSignSuccess }: TimelineProps) {
                         ? 'Escalado por inactividad'
                         : 'En espera'}
             </p>
-            {(step.status === 'pending' || step.status === 'escalated') && (
+            {step.canSign && (
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={() => openModal(step, 'approve')}

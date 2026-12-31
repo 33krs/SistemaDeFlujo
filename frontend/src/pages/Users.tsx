@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, KeyRound, UserPlus } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 
-const ROLES = ['jefatura', 'gerencia', 'finanzas', 'rrhh'];
+const ROLES = ['colaborador', 'jefatura', 'gerencia', 'finanzas', 'rrhh'];
 
 interface UserRow {
   id: string;
@@ -25,7 +25,7 @@ export function Users() {
     name: '',
     rut: '',
     department: '',
-    role: 'jefatura',
+    role: 'colaborador',
     pin: '',
   });
 
@@ -48,7 +48,7 @@ export function Users() {
     try {
       setError('');
       await apiFetch('/users', { method: 'POST', body: JSON.stringify(newUser) });
-      setNewUser({ email: '', name: '', rut: '', department: '', role: 'jefatura', pin: '' });
+      setNewUser({ email: '', name: '', rut: '', department: '', role: 'colaborador', pin: '' });
       fetchUsers();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error de conexión');

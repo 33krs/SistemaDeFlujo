@@ -1,5 +1,5 @@
 import { Outlet, Link, useNavigate } from "react-router-dom";
-import { LayoutDashboard, FileText, Settings, LogOut, Users as UsersIcon } from "lucide-react";
+import { LayoutDashboard, FileText, Settings, LogOut, Users as UsersIcon, ClipboardCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { NotificationsBell } from "../NotificationsBell";
 
@@ -9,6 +9,7 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const canManageUsers = !!user && USER_ADMIN_ROLES.includes(user.role);
+  const canApprove = !!user && user.role !== 'colaborador';
 
   const handleLogout = () => {
     logout();
@@ -39,6 +40,12 @@ export function AppLayout() {
             <FileText size={18} />
             <span className="font-medium text-sm">Mis Solicitudes</span>
           </Link>
+          {canApprove && (
+            <Link to="/approvals" className="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors">
+              <ClipboardCheck size={18} />
+              <span className="font-medium text-sm">Por aprobar</span>
+            </Link>
+          )}
           <Link to="/rules" className="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors">
             <Settings size={18} />
             <span className="font-medium text-sm">Reglas</span>
