@@ -23,6 +23,7 @@ Delivery: `ask-on-risk`, no push without confirmation. Test runner: `npx vitest 
 
 - **S16** Found while implementing: a wrong PIN while signing answered 401 and the web app ended the session. It answers 403 now.
 - **S17** Found by verification: default ports exposed public-PIN accounts; demo sessions broke after a reset; the reset could fail under load or on an undeletable file; escalation used two writes; uploads stayed on disk after a refusal and parallel PIN guesses passed the lockout (both predate this work).
+- **S18** Found by native review: startup waited for Redis; a failed demo reset was silent; a container restart recreated demo accounts and the demo rule; a queue outage failed or hung signing and creating after the data was saved; no frontend test for the vacation payload or escalated-step buttons.
 
 Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. Las exportaciones se rotulan como ejemplo."
 
@@ -46,6 +47,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T14 | S14 | inline | partial: demo mode done, public HTTPS site waits for a hosting decision | 4d04cf9; reset verified on a throwaway stack |
 | T15 | S15 | inline | partial: demo link waits for T14 | 4e8fd98 |
 | T16 | S17 | inline | done | 72e077c; RED 3 e2e, GREEN |
+| T17 | S18 | inline | done | fd7a99c, f85c028, 4fe65ba; RED 8 unit, GREEN |
 
 ## Log
 
@@ -58,3 +60,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L7 (2026-12-31) Phase 6 verified: 111 unit, 35 backend e2e, 8 frontend; on a compose stack in demo mode user creation answered 403 and a forced reset restored the demo data. Risk: item 1 (nightly wipe), 2, 5.
 - L8 (2026-12-31) Independent verifier over 56c54ca..6ad4b45: no authorization bypass, leak or double sign; demo and default-config defects fixed in 72e077c. Recheck: 115 unit, 38 backend e2e, 8 frontend, browser test on a clean compose stack, 10 resets under concurrent writes. Open by choice: demo visitors can still edit rules. TRUST_PROXY needs 2 behind a TLS proxy.
 - L9 (2026-12-31) Native review of 6602167..fix/phase-2-security: high, consent `granted`, approved and acknowledged (review-cd9bdbeaff05947c). Advisory notes: non-atomic escalation (R3-001, R4-001) already fixed in 72e077c; R3-002 (custom approver role cannot see its request) is not reachable because rules only accept APPROVER_ROLES; open: R4-002 a queue failure after a committed signature returns an error and leaves the next step without timer or notification (predates this work), R3-003 no frontend test for the vacation payload or the buttons on escalated steps.
+- L10 (2026-12-31) Native review of phases 3-6 and verification fixes (base 74abf56 and earlier): high, consent `granted`, approved and acknowledged (review-fffba5a138ad24a0), eight advisory notes, all addressed with the two open ones from L9. Checks: 124 unit, 39 backend e2e (each suite also alone on an empty database), 10 frontend, browser test on a clean compose stack; a restart kept a deactivated rule; with Redis stopped, signing and creating answered 201 in about 3 s (before: no answer in 90 s); the old build did not listen without Redis. Not checked: whether a timer queued during an outage is scheduled once Redis returns. Kept by design: a fresh empty database gets public-PIN demo accounts, listening on localhost only.
