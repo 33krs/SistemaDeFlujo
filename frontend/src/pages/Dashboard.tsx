@@ -151,8 +151,8 @@ export function Dashboard() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
-                <select className="w-full p-2 border rounded-lg" value={newReq.type} onChange={e => setNewReq({...newReq, type: e.target.value})}>
+                <label htmlFor="new-type" className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
+                <select id="new-type" className="w-full p-2 border rounded-lg" value={newReq.type} onChange={e => setNewReq({...newReq, type: e.target.value})}>
                   <option value="expense">Rendición de Gastos</option>
                   <option value="vacation">Vacaciones</option>
                 </select>
@@ -178,8 +178,8 @@ export function Dashboard() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
-                <input type="text" className="w-full p-2 border rounded-lg" value={newReq.description} onChange={e => setNewReq({...newReq, description: e.target.value})} />
+                <label htmlFor="new-description" className="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
+                <input type="text" id="new-description" className="w-full p-2 border rounded-lg" value={newReq.description} onChange={e => setNewReq({...newReq, description: e.target.value})} />
               </div>
               {newReq.type === 'expense' && (
                 <>
