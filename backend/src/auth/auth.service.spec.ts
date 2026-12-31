@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -8,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: {
-    user: { findUnique: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+    user: { findUnique: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> };
   };
 
   const baseUser = {
@@ -22,7 +21,11 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     prisma = {
-      user: { findUnique: vi.fn(), update: vi.fn().mockResolvedValue({}) },
+      user: {
+        findUnique: vi.fn(),
+        update: vi.fn().mockResolvedValue({ pinAttempts: 1 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -40,27 +43,44 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  it('rejects an incorrect PIN and increments the attempt counter', async () => {
+  it('rejects an incorrect PIN and counts the attempt atomically', async () => {
     const pinHash = await bcrypt.hash('123456', 4);
     prisma.user.findUnique.mockResolvedValue({ ...baseUser, pinHash });
 
-    await expect(service.verifyPin('user-1', '000000')).rejects.toThrow(UnauthorizedException);
-
+    await expect(service.verifyPin('user-1', '000000')).rejects.toThrow('PIN incorrecto');
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { pinAttempts: 1, pinLockedUntil: null },
+      data: { pinAttempts: { increment: 1 } },
     });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
 
-  it('locks the account after 5 failed attempts', async () => {
+  it('locks the account on the fifth failed attempt', async () => {
     const pinHash = await bcrypt.hash('123456', 4);
     prisma.user.findUnique.mockResolvedValue({ ...baseUser, pinAttempts: 4, pinHash });
+    prisma.user.update.mockResolvedValue({ pinAttempts: 5 });
 
     await expect(service.verifyPin('user-1', '000000')).rejects.toThrow('Demasiados intentos fallidos');
+    expect(prisma.user.updateMany.mock.calls[0][0].data.pinLockedUntil).toBeInstanceOf(Date);
+  });
 
-    const call = prisma.user.update.mock.calls[0][0];
-    expect(call.data.pinAttempts).toBe(0);
-    expect(call.data.pinLockedUntil).toBeInstanceOf(Date);
+  it('refuses even the correct PIN past the limit', async () => {
+    const pinHash = await bcrypt.hash('123456', 4);
+    prisma.user.findUnique.mockResolvedValue({ ...baseUser, pinHash });
+    prisma.user.update.mockResolvedValue({ pinAttempts: 6 });
+
+    await expect(service.verifyPin('user-1', '123456')).rejects.toThrow('Demasiados intentos fallidos');
+  });
+
+  it('never locks a demo account', async () => {
+    vi.stubEnv('DEMO_MODE', 'true');
+    const pinHash = await bcrypt.hash('123456', 4);
+    prisma.user.findUnique.mockResolvedValue({ ...baseUser, pinHash, pinLockedUntil: new Date(Date.now() + 60_000) });
+
+    await expect(service.verifyPin('user-1', '000000')).rejects.toThrow('PIN incorrecto');
+    await expect(service.verifyPin('user-1', '123456')).resolves.toMatchObject({ id: 'user-1' });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it('rejects login while the account is locked, even with the correct PIN', async () => {

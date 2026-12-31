@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 export const DEMO_PIN = '123456';
@@ -29,7 +29,7 @@ const DEMO_RULE = {
 };
 
 /** Adds the demo users and rule; existing users are left as they are. */
-export async function seedDemoData(prisma: PrismaClient) {
+export async function seedDemoData(prisma: Prisma.TransactionClient) {
   const pinHash = await bcrypt.hash(DEMO_PIN, 12);
 
   for (const user of DEMO_USERS) {

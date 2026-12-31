@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 describe('AttachmentsController', () => {
   let controller: AttachmentsController;
   let attachmentsService: {
+    assertCanView: ReturnType<typeof vi.fn>;
     assertCanUpload: ReturnType<typeof vi.fn>;
     saveMetadata: ReturnType<typeof vi.fn>;
     listForRequest: ReturnType<typeof vi.fn>;
@@ -19,6 +20,7 @@ describe('AttachmentsController', () => {
 
   beforeEach(async () => {
     attachmentsService = {
+      assertCanView: vi.fn().mockResolvedValue(undefined),
       assertCanUpload: vi.fn().mockResolvedValue({ id: 'req-1' }),
       saveMetadata: vi.fn().mockResolvedValue({ id: 'att-1' }),
       listForRequest: vi.fn().mockResolvedValue([]),

@@ -47,6 +47,7 @@ Run `npm test` for unit tests, `npm run lint` for linting, and `npm run build` f
 - Supply `DATABASE_URL`, `JWT_SECRET`, and Redis connectivity through the deployment environment; never commit `.env` files.
 - The backend image applies pending Prisma migrations before starting.
 - Uploaded files live in the `uploads` volume; include it in backups together with the database.
+- The stack listens on `127.0.0.1` unless `FRONTEND_BIND` says otherwise.
 - `SEED_DEMO_DATA` creates accounts with a public PIN. Disable it anywhere real data is stored.
 - `TRUST_PROXY` is the number of reverse proxies in front of the API. Raise it if you add a TLS proxy.
 - Serve the app over HTTPS in public deployments.

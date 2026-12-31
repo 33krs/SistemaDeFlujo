@@ -28,7 +28,9 @@ Requires Docker. Create a `.env` file in the repository root with `POSTGRES_PASS
 docker compose up -d --build
 ```
 
-Open `http://localhost`. Every demo account uses PIN `123456`:
+Open `http://localhost`. It only listens on this machine; set `FRONTEND_BIND=0.0.0.0` to expose it, after deciding whether the demo accounts should exist.
+
+Every demo account uses PIN `123456`:
 
 | Account | Role |
 |---|---|

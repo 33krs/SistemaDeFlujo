@@ -34,20 +34,20 @@ export class EscalationProcessor extends WorkerHost {
       return;
     }
 
-    // Conditional: a signature that lands right now must not be overwritten.
-    const { count } = await this.prisma.approvalStep.updateMany({
-      where: { id: stepId, status: 'pending' },
-      data: {
-        status: 'escalated',
-        comments: 'Escalado automáticamente: no fue firmado dentro del plazo de 72 horas.',
-      },
+    // One transaction, and conditional: a signature that lands right now must not be overwritten.
+    const escalated = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.approvalStep.updateMany({
+        where: { id: stepId, status: 'pending' },
+        data: {
+          status: 'escalated',
+          comments: 'Escalado automáticamente: no fue firmado dentro del plazo de 72 horas.',
+        },
+      });
+      if (count !== 1) return false;
+      await tx.request.update({ where: { id: step.requestId }, data: { status: 'escalated' } });
+      return true;
     });
-    if (count !== 1) return;
-
-    await this.prisma.request.update({
-      where: { id: step.requestId },
-      data: { status: 'escalated' },
-    });
+    if (!escalated) return;
 
     this.logger.warn(
       `Paso ${stepId} (rol requerido: ${step.approverRole}) escalado por inactividad. Solicitud ${step.requestId} marcada como 'escalated'.`

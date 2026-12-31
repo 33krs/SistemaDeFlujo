@@ -9,6 +9,7 @@ describe('EscalationProcessor', () => {
     approvalStep: { findUnique: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> };
     request: { update: ReturnType<typeof vi.fn> };
     user: { findMany: ReturnType<typeof vi.fn> };
+    $transaction: ReturnType<typeof vi.fn>;
   };
   let notifications: { notifyUser: ReturnType<typeof vi.fn>; notifyUsers: ReturnType<typeof vi.fn> };
 
@@ -25,6 +26,7 @@ describe('EscalationProcessor', () => {
       approvalStep: { findUnique: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       request: { update: vi.fn().mockResolvedValue({}) },
       user: { findMany: vi.fn().mockResolvedValue([{ id: 'gerencia-1' }, { id: 'gerencia-2' }]) },
+      $transaction: vi.fn().mockImplementation((work) => work(prisma)),
     };
     notifications = { notifyUser: vi.fn().mockResolvedValue(undefined), notifyUsers: vi.fn().mockResolvedValue(undefined) };
 

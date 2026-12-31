@@ -36,20 +36,26 @@ export class DemoResetProcessor extends WorkerHost implements OnModuleInit {
     // Checked again here: a job queued by an earlier demo run must never wipe a real database.
     if (!isDemoMode()) return;
 
-    await this.prisma.$transaction([
-      this.prisma.signature.deleteMany(),
-      this.prisma.approvalStep.deleteMany(),
-      this.prisma.attachment.deleteMany(),
-      this.prisma.request.deleteMany(),
-      this.prisma.notification.deleteMany(),
-      this.prisma.approvalRule.deleteMany(),
-      this.prisma.user.deleteMany(),
-    ]);
+    // One transaction, so a failure never leaves the demo without accounts. TRUNCATE locks the
+    // tables: a visitor's write waits for the reset instead of breaking its foreign keys.
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`TRUNCATE "Signature", "ApprovalStep", "Attachment", "Request", "Notification", "ApprovalRule", "User" RESTART IDENTITY CASCADE`;
+        await seedDemoData(tx);
+      },
+      { timeout: 30_000 }
+    );
+    await this.removeUploads();
+    this.logger.log('Demo data restored');
+  }
+
+  private async removeUploads() {
     await mkdir(UPLOADS_DIR, { recursive: true });
     for (const file of await readdir(UPLOADS_DIR)) {
-      await rm(join(UPLOADS_DIR, file), { force: true });
+      // A mounted volume can hold entries the app may not delete, such as lost+found.
+      await rm(join(UPLOADS_DIR, file), { recursive: true, force: true }).catch((e) =>
+        this.logger.warn(`Could not remove upload ${file}: ${e}`)
+      );
     }
-    await seedDemoData(this.prisma);
-    this.logger.log('Demo data restored');
   }
 }
