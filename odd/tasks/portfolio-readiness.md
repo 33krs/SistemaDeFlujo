@@ -1,0 +1,49 @@
+# Portfolio readiness
+
+Objective: anyone can open the app, sign in with a demo user and complete an approval end to end. Branches: one per phase, stacked, starting at `chore/phase-0-clean-base`.
+Delivery: `ask-on-risk`, no push without confirmation. Test runner: `npx vitest run` in `backend/` and `frontend/`; backend e2e against throwaway Postgres and Redis containers.
+
+## Specs
+
+- **S1** Clean base: "Pasar a LF los 13 archivos con ruido de finales de línea, agregar `.gitattributes` e ignorar `.atl/` y `.codegraph/`." and "Commitear los tests y READMEs que están pendientes."
+- **S2** Vacations: "el formulario envía un monto, nunca días ni fechas. Las reglas por días no se activan y la exportación sale con 00 días." Assumption: the server derives `days` from `startDate`/`endDate` counting Monday to Friday; holidays are not considered.
+- **S3** Escalation: "a las 72 horas el paso queda `escalated` y ya nadie puede firmarlo ni rechazarlo. Gerencia debe poder resolverlo." Assumption: the original approver keeps the ability to resolve it.
+- **S4** Self-approval: "una jefatura puede aprobar su propia solicitud. Propuesta: que ese paso pase a gerencia." Assumption: the step moves to gerencia when the requester is its only eligible approver; creation is refused when gerencia has no other approver either.
+- **S5** Atomic signing: "usar una transacción para que dos clics simultáneos no firmen dos veces."
+- **S6** Visibility: "hoy cualquier usuario autenticado ve todas las solicitudes y descarga todos los adjuntos. Limitarlo a solicitante, aprobadores y roles globales." Assumption: global roles are gerencia, finanzas and rrhh.
+- **S7** Signature token: "dura 10 años, la API lo devuelve y también sirve como sesión. Separarlo del login y no exponerlo."
+- **S8** One command: "Actualizar `@nestjs/throttler` a 6.8", "migraciones al iniciar, volumen para adjuntos, `.dockerignore` y CORS con el puerto real", "Declarar `tsx`". Done when "un clon limpio con `docker compose up` permite entrar y aprobar una solicitud."
+- **S9** CI: "GitHub Actions con lint, tipos, tests unitarios y e2e sobre Postgres y Redis."
+- **S10** Employee role: "Rol `colaborador`: hoy los cuatro roles son de aprobación y no existe el empleado común."
+- **S11** Approval inbox: "Bandeja \"Pendientes de mi aprobación\", con botones de firma solo para quien puede firmar."
+- **S12** Readable detail: "Detalle legible en lugar del JSON crudo que muestra el dashboard."
+- **S13** Browser test: "Un test de Playwright que recorra el flujo completo."
+- **S14** Demo: "Sitio público con HTTPS, acceso demo por rol en un clic, datos que se restauran cada noche y gestión de usuarios bloqueada."
+- **S15** Presentation: "README en la raíz: problema, capturas, diagrama, decisiones técnicas y enlace a la demo."
+
+Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. Las exportaciones se rotulan como ejemplo."
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit / evidence |
+|----|-------|-------|--------|-------------------|
+| T1 | S1 | inline | in progress | |
+| T2 | S2 | inline | pending | |
+| T3 | S3 | inline | pending | |
+| T4 | S4 | inline | pending | |
+| T5 | S5 | inline | pending | |
+| T6 | S6 | inline | pending | |
+| T7 | S7 | inline | pending | |
+| T8 | S8 | inline | pending | |
+| T9 | S9 | inline | pending | |
+| T10 | S10 | inline | pending | |
+| T11 | S11 | inline | pending | |
+| T12 | S12 | inline | pending | |
+| T13 | S13 | inline | pending | |
+| T14 | S14 | inline | pending, hosting decision open | |
+| T15 | S15 | inline | pending, demo link depends on T14 | |
+
+## Log
+
+- L1 (2026-12-31) "el objetivo es que quede funcional y que se pueda usar, para poder tenerlo como proyecto insignia de portafolio o CV"
+- L2 (2026-12-31) "Start the plan". The reviewed plan was not edited by the user.
