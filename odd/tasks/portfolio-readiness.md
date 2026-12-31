@@ -42,8 +42,8 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T11 | S11 | inline | done | ee6b8c9, 46cb5db |
 | T12 | S12 | inline | done | 46cb5db |
 | T13 | S13 | inline | done | 685d264; passes on a clean compose stack |
-| T14 | S14 | inline | pending, hosting decision open | |
-| T15 | S15 | inline | pending, demo link depends on T14 | |
+| T14 | S14 | inline | partial: demo mode done, public HTTPS site waits for a hosting decision | 4d04cf9; reset verified on a throwaway stack |
+| T15 | S15 | inline | partial: demo link waits for T14 | 4e8fd98 |
 
 ## Log
 
@@ -53,3 +53,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L4 (2026-12-31) Follow-up outside the plan: `verifyPin` counts failed attempts with a read-then-write, so parallel guesses can exceed the 5-attempt lockout.
 - L5 (2026-12-31) Phase 2 verified: 106 unit, 28 backend e2e, lint, type check. A signature token was accepted as a session with no identity, which made `/requests/mine` return every request. Risk: item 2.
 - L6 (2026-12-31) Phase 5 verified: 106 unit, 35 backend e2e, 6 frontend, 1 browser test. Risk: item 3 (PIN failures on signing answer 403, role list extended).
+- L7 (2026-12-31) Phase 6 verified: 111 unit, 35 backend e2e, 8 frontend; on a compose stack in demo mode user creation answered 403 and a forced reset restored the demo data. Risk: item 1 (nightly wipe), 2, 5.
