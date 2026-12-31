@@ -91,11 +91,11 @@ describe('RequestsService', () => {
     expect(result).toEqual({ items: [{ id: 'req-1' }], total: 1, skip: 0, take: 20 });
   });
 
-  it('paginates getRequests without leaking a second user department scope', async () => {
-    await service.getRequests(20, 20);
+  it('paginates getRequests without filtering company-wide roles', async () => {
+    await service.getRequests({ id: 'user-1', role: 'gerencia', department: 'x' }, 20, 20);
 
-    expect(prisma.request.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
-    expect(prisma.request.count).toHaveBeenCalledWith();
+    expect(prisma.request.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {}, skip: 20, take: 20 }));
+    expect(prisma.request.count).toHaveBeenCalledWith({ where: {} });
   });
 
   it('getStats aggregates counts by status independently of the list pagination', async () => {
@@ -104,7 +104,7 @@ describe('RequestsService', () => {
       { status: 'approved', _count: 5 },
     ]);
 
-    const stats = await service.getStats();
+    const stats = await service.getStats({ id: 'user-1', role: 'gerencia', department: 'x' });
 
     expect(stats).toEqual({ total: 8, byStatus: { pending: 3, approved: 5 } });
   });

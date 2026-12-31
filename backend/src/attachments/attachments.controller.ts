@@ -55,13 +55,13 @@ export class AttachmentsController {
   }
 
   @Get('requests/:requestId/attachments')
-  async list(@Param('requestId') requestId: string) {
-    return this.attachmentsService.listForRequest(requestId);
+  async list(@Param('requestId') requestId: string, @CurrentUser() user: AuthUser) {
+    return this.attachmentsService.listForRequest(requestId, user);
   }
 
   @Get('attachments/:id/download')
-  async download(@Param('id') id: string, @Res() res: Response) {
-    const attachment = await this.attachmentsService.getById(id);
+  async download(@Param('id') id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const attachment = await this.attachmentsService.getForDownload(id, user);
     const filePath = this.attachmentsService.resolvePath(attachment.storageKey);
 
     if (!existsSync(filePath)) {

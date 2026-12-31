@@ -3,6 +3,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { RequestDataDto } from './dto/create-request.dto.js';
 import { countBusinessDays } from '../common/business-days.js';
+import { PUBLIC_STEPS } from '../common/public-step.js';
+import { visibleRequestsWhere } from '../common/request-visibility.js';
+import { AuthUser } from '../auth/current-user.decorator.js';
 
 @Injectable()
 export class RequestsService {
@@ -25,7 +28,7 @@ export class RequestsService {
 
     return this.prisma.request.findUnique({
       where: { id: request.id },
-      include: { steps: { orderBy: { stepOrder: 'asc' } } },
+      include: { steps: PUBLIC_STEPS },
     });
   }
 
@@ -38,15 +41,17 @@ export class RequestsService {
     return { ...data, days };
   }
 
-  async getRequests(skip: number, take: number) {
+  async getRequests(user: AuthUser, skip: number, take: number) {
+    const where = visibleRequestsWhere(user);
     const [items, total] = await Promise.all([
       this.prisma.request.findMany({
-        include: { steps: true, requester: { select: { id: true, name: true, department: true, role: true } } },
+        where,
+        include: { steps: PUBLIC_STEPS, requester: { select: { id: true, name: true, department: true, role: true } } },
         orderBy: { createdAt: 'desc' },
         skip,
         take,
       }),
-      this.prisma.request.count(),
+      this.prisma.request.count({ where }),
     ]);
     return { items, total, skip, take };
   }
@@ -55,7 +60,7 @@ export class RequestsService {
     const [items, total] = await Promise.all([
       this.prisma.request.findMany({
         where: { requesterId: userId },
-        include: { steps: { orderBy: { stepOrder: 'asc' } } },
+        include: { steps: PUBLIC_STEPS },
         orderBy: { createdAt: 'desc' },
         skip,
         take,
@@ -65,9 +70,13 @@ export class RequestsService {
     return { items, total, skip, take };
   }
 
-  /** Conteo por estado sobre el total de solicitudes, independiente de la paginación de la lista. */
-  async getStats() {
-    const grouped = await this.prisma.request.groupBy({ by: ['status'], _count: true });
+  /** Conteo por estado sobre las solicitudes visibles, independiente de la paginación de la lista. */
+  async getStats(user: AuthUser) {
+    const grouped = await this.prisma.request.groupBy({
+      by: ['status'],
+      where: visibleRequestsWhere(user),
+      _count: true,
+    });
     const counts: Record<string, number> = {};
     for (const row of grouped) counts[row.status] = row._count;
     const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
