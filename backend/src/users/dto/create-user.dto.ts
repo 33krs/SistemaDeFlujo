@@ -1,5 +1,5 @@
 import { IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
-import { KNOWN_ROLES } from '../../common/known-roles.js';
+import { USER_ROLES } from '../../common/known-roles.js';
 
 export class CreateUserDto {
   @IsEmail()
@@ -18,7 +18,7 @@ export class CreateUserDto {
   @MaxLength(80)
   department!: string;
 
-  @IsIn(KNOWN_ROLES)
+  @IsIn(USER_ROLES)
   role!: string;
 
   @IsString()

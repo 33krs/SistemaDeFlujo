@@ -1,5 +1,5 @@
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { KNOWN_ROLES } from '../../common/known-roles.js';
+import { USER_ROLES } from '../../common/known-roles.js';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -18,6 +18,6 @@ export class UpdateUserDto {
   department?: string;
 
   @IsOptional()
-  @IsIn(KNOWN_ROLES)
+  @IsIn(USER_ROLES)
   role?: string;
 }

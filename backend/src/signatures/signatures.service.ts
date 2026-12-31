@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { JwtService } from '@nestjs/jwt';
@@ -8,11 +8,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { signatureKey } from '../auth/signature-key.js';
 import { AuthUser } from '../auth/current-user.decorator.js';
-import { ESCALATION_FALLBACK_ROLE, isDepartmentScoped } from '../common/approval-eligibility.js';
+import { ACTIONABLE_STATUSES, signingDenial } from '../common/approval-eligibility.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
 const ESCALATION_DELAY_MS = 72 * 60 * 60 * 1000;
-const ACTIONABLE_STATUSES = ['pending', 'escalated'];
 const STEP_NOT_ACTIONABLE = 'El paso de aprobación no es válido o no está pendiente';
 
 type PendingStep = Prisma.ApprovalStepGetPayload<{ include: { request: { include: { requester: true } } } }>;
@@ -41,27 +40,22 @@ export class SignaturesService {
     return step;
   }
 
+  /** A wrong PIN must not answer 401: the session is valid and clients would end it. */
+  private async checkPin(userId: string, pin: string) {
+    try {
+      await this.authService.verifyPin(userId, pin);
+    } catch (e) {
+      if (e instanceof UnauthorizedException) throw new ForbiddenException(e.message);
+      throw e;
+    }
+  }
+
   private authorize(currentUser: AuthUser, step: PendingStep) {
-    if (step.request.requesterId === currentUser.id) {
-      throw new ForbiddenException('No puedes aprobar ni rechazar tu propia solicitud');
-    }
-
-    if (step.status === 'escalated' && currentUser.role === ESCALATION_FALLBACK_ROLE) return;
-
-    if (step.assignedTo) {
-      if (step.assignedTo !== currentUser.id) {
-        throw new ForbiddenException('No tienes permisos para firmar este paso de aprobación');
-      }
-      return;
-    }
-
-    if (step.approverRole !== currentUser.role) {
-      throw new ForbiddenException('No tienes permisos para firmar este paso de aprobación');
-    }
-
-    if (isDepartmentScoped(step.approverRole) && currentUser.department !== step.request.requester.department) {
-      throw new ForbiddenException('Solo puedes aprobar solicitudes de tu propio departamento');
-    }
+    const denial = signingDenial(currentUser, step, {
+      requesterId: step.request.requesterId,
+      requesterDepartment: step.request.requester.department,
+    });
+    if (denial) throw new ForbiddenException(denial);
   }
 
   /** Only one concurrent signer can move the step out of the status it was read in. */
@@ -78,7 +72,7 @@ export class SignaturesService {
   }
 
   async signApproval(currentUser: AuthUser, stepId: string, pin: string, ipAddress: string) {
-    await this.authService.verifyPin(currentUser.id, pin);
+    await this.checkPin(currentUser.id, pin);
     const step = await this.loadActionableStep(stepId);
     this.authorize(currentUser, step);
 
@@ -132,7 +126,7 @@ export class SignaturesService {
   }
 
   async rejectApproval(currentUser: AuthUser, stepId: string, pin: string, reason: string, ipAddress: string) {
-    await this.authService.verifyPin(currentUser.id, pin);
+    await this.checkPin(currentUser.id, pin);
     const step = await this.loadActionableStep(stepId);
     this.authorize(currentUser, step);
 

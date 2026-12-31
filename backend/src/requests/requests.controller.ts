@@ -15,6 +15,11 @@ export class RequestsController {
     return this.requestsService.getRequests(user, query.skip ?? 0, query.take ?? 20);
   }
 
+  @Get('pending')
+  async getPendingApprovals(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto) {
+    return this.requestsService.getPendingApprovals(user, query.skip ?? 0, query.take ?? 20);
+  }
+
   @Get('stats')
   async getStats(@CurrentUser() user: AuthUser) {
     return this.requestsService.getStats(user);

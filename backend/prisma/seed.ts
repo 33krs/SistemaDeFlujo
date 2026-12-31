@@ -13,6 +13,10 @@ const DEMO_USERS = [
   { email: 'gerencia@empresa.com', name: 'Gerencia General', role: 'gerencia', department: 'Gerencia', rut: '22.222.222-2' },
   { email: 'finanzas@empresa.com', name: 'Finanzas', role: 'finanzas', department: 'Finanzas', rut: '33.333.333-3' },
   { email: 'rrhh@empresa.com', name: 'Recursos Humanos', role: 'rrhh', department: 'RRHH', rut: '44.444.444-4' },
+  // A second gerencia user, so requests from gerencia always have someone else to approve them.
+  { email: 'subgerencia@empresa.com', name: 'Subgerencia', role: 'gerencia', department: 'Gerencia', rut: '22.222.222-3' },
+  // Regular employee: creates requests and approves nothing.
+  { email: 'colaborador@empresa.com', name: 'Camila Colaboradora', role: 'colaborador', department: 'Operaciones', rut: '55.555.555-5' },
 ];
 
 async function main() {

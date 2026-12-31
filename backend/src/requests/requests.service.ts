@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { RequestDataDto } from './dto/create-request.dto.js';
+import { ACTIONABLE_STATUSES, awaitingSignatureWhere, signingDenial } from '../common/approval-eligibility.js';
 import { countBusinessDays } from '../common/business-days.js';
 import { PUBLIC_STEPS } from '../common/public-step.js';
 import { visibleRequestsWhere } from '../common/request-visibility.js';
@@ -42,7 +44,15 @@ export class RequestsService {
   }
 
   async getRequests(user: AuthUser, skip: number, take: number) {
-    const where = visibleRequestsWhere(user);
+    return this.listFor(user, visibleRequestsWhere(user), skip, take);
+  }
+
+  /** Requests with a step the user can sign right now. */
+  async getPendingApprovals(user: AuthUser, skip: number, take: number) {
+    return this.listFor(user, awaitingSignatureWhere(user), skip, take);
+  }
+
+  private async listFor(user: AuthUser, where: Prisma.RequestWhereInput, skip: number, take: number) {
     const [items, total] = await Promise.all([
       this.prisma.request.findMany({
         where,
@@ -53,7 +63,20 @@ export class RequestsService {
       }),
       this.prisma.request.count({ where }),
     ]);
-    return { items, total, skip, take };
+
+    const withPermissions = items.map((request) => ({
+      ...request,
+      steps: request.steps.map((step) => ({
+        ...step,
+        canSign:
+          ACTIONABLE_STATUSES.includes(step.status) &&
+          signingDenial(user, step, {
+            requesterId: request.requesterId,
+            requesterDepartment: request.requester.department,
+          }) === null,
+      })),
+    }));
+    return { items: withPermissions, total, skip, take };
   }
 
   async getRequestsForUser(userId: string, skip: number, take: number) {
