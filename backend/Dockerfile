@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:24-alpine
 # Prisma's query engine needs OpenSSL.
 RUN apk add --no-cache openssl
 WORKDIR /app
