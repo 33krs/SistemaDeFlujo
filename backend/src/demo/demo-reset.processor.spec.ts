@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import { DemoResetProcessor } from './demo-reset.processor.js';
 
@@ -41,7 +42,11 @@ describe('DemoResetProcessor', () => {
 
     await processor.onModuleInit();
 
-    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(expect.any(String), { pattern: '0 4 * * *' }, { name: 'reset' });
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      expect.any(String),
+      { pattern: '0 4 * * *' },
+      { name: 'reset', opts: { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } } }
+    );
   });
 
   it('wipes and reseeds in one transaction, even if a file cannot be removed', async () => {
@@ -58,5 +63,21 @@ describe('DemoResetProcessor', () => {
     expect(tx.$executeRaw).toHaveBeenCalled();
     expect(tx.user.upsert).toHaveBeenCalled();
     expect(rm).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not hold up startup while Redis is unreachable', () => {
+    vi.stubEnv('DEMO_MODE', '');
+    queue.removeJobScheduler.mockReturnValueOnce(new Promise(() => {}));
+
+    expect(processor.onModuleInit()).toBeUndefined();
+  });
+
+  it('logs a reset that failed', () => {
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    processor.onFailed(undefined, new Error('deadlock detected'));
+
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('deadlock detected'));
+    error.mockRestore();
   });
 });

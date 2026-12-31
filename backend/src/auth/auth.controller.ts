@@ -10,7 +10,8 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  // Demo visitors switch between accounts often; each account still locks after 5 wrong PINs.
+  // Demo visitors switch between accounts often. Demo accounts never lock, so this per-address
+  // limit is their only guard against guessing.
   @Throttle({ default: { limit: () => (isDemoMode() ? 30 : 5), ttl: 60_000 } })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto.email, dto.pin);

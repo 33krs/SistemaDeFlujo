@@ -40,7 +40,7 @@ Every demo account uses PIN `123456`:
 | `finanzas@empresa.com` | Finance |
 | `rrhh@empresa.com` | Human resources |
 
-Set `DEMO_MODE=true` for a public demo: one-click access, read-only user management and a nightly wipe of **all data**. Set `SEED_DEMO_DATA=false` anywhere real data is stored.
+Set `DEMO_MODE=true` for a public demo: one-click access, read-only user management and a nightly wipe of **all data**. Set `SEED_DEMO_DATA=false` anywhere real data is stored: an empty database is otherwise filled with public-PIN accounts.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
-import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { InjectQueue, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnModuleInit } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import { Job, Queue } from 'bullmq';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { UPLOADS_DIR } from '../attachments/attachments.service.js';
@@ -22,9 +22,21 @@ export class DemoResetProcessor extends WorkerHost implements OnModuleInit {
     super();
   }
 
-  async onModuleInit() {
+  onModuleInit() {
+    // Not awaited: queue commands wait for Redis, and the API has to start without it.
+    void this.syncSchedule().catch((e) => this.logger.error(`Could not update the demo reset schedule: ${e}`));
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job | undefined, error: Error) {
+    this.logger.error(`Demo reset failed (attempt ${job?.attemptsMade ?? '?'}): ${error.message}`);
+  }
+
+  private async syncSchedule() {
     if (isDemoMode()) {
-      await this.queue.upsertJobScheduler(SCHEDULER_ID, { pattern: RESET_CRON }, { name: 'reset' });
+      // A reset can lose a lock race against visitors, so it is retried.
+      const opts = { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } };
+      await this.queue.upsertJobScheduler(SCHEDULER_ID, { pattern: RESET_CRON }, { name: 'reset', opts });
     } else {
       // Redis keeps schedulers, so one left over from a demo run has to be removed.
       await this.queue.removeJobScheduler(SCHEDULER_ID);

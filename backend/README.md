@@ -10,7 +10,7 @@ Set `POSTGRES_PASSWORD` and a `JWT_SECRET` of at least 32 characters in the root
 docker compose up -d --build
 ```
 
-Open `http://localhost`. Migrations run on start and demo users are created (PIN `123456`). Set `SEED_DEMO_DATA=false` to skip them. If a port is taken, override `FRONTEND_HOST_PORT`, `BACKEND_HOST_PORT`, `POSTGRES_HOST_PORT` or `REDIS_HOST_PORT`.
+Open `http://localhost`. Migrations run on start, and an empty database gets the demo users (PIN `123456`). Set `SEED_DEMO_DATA=false` to skip them. If a port is taken, override `FRONTEND_HOST_PORT`, `BACKEND_HOST_PORT`, `POSTGRES_HOST_PORT` or `REDIS_HOST_PORT`.
 
 ## Local development
 
@@ -48,6 +48,6 @@ Run `npm test` for unit tests, `npm run lint` for linting, and `npm run build` f
 - The backend image applies pending Prisma migrations before starting.
 - Uploaded files live in the `uploads` volume; include it in backups together with the database.
 - The stack listens on `127.0.0.1` unless `FRONTEND_BIND` says otherwise.
-- `SEED_DEMO_DATA` creates accounts with a public PIN. Disable it anywhere real data is stored.
+- `SEED_DEMO_DATA` creates accounts with a public PIN, only when the database has no users yet. Disable it anywhere real data is stored.
 - `TRUST_PROXY` is the number of reverse proxies in front of the API. Raise it if you add a TLS proxy.
 - Serve the app over HTTPS in public deployments.

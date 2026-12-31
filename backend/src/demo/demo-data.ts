@@ -39,3 +39,13 @@ export async function seedDemoData(prisma: Prisma.TransactionClient) {
   await prisma.approvalRule.deleteMany({ where: { name: DEMO_RULE.name } });
   await prisma.approvalRule.create({ data: DEMO_RULE });
 }
+
+/**
+ * For seeding on startup: a database that already has accounts is left untouched, so a restart
+ * never adds public-PIN users to real data or undoes an administrator's changes to the rules.
+ */
+export async function seedEmptyDatabase(prisma: Prisma.TransactionClient) {
+  if ((await prisma.user.count()) > 0) return false;
+  await seedDemoData(prisma);
+  return true;
+}

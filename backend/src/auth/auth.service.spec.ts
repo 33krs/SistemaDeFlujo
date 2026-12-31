@@ -106,4 +106,16 @@ describe('AuthService', () => {
       data: { pinAttempts: 0, pinLockedUntil: null },
     });
   });
+
+  it('starts a new round once the lock has expired', async () => {
+    const pinHash = await bcrypt.hash('123456', 4);
+    const pinLockedUntil = new Date(Date.now() - 1000);
+    prisma.user.findUnique.mockResolvedValue({ ...baseUser, pinAttempts: 5, pinHash, pinLockedUntil });
+
+    await expect(service.verifyPin('user-1', '123456')).resolves.toMatchObject({ id: 'user-1' });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'user-1', pinLockedUntil },
+      data: { pinAttempts: 0, pinLockedUntil: null },
+    });
+  });
 });
