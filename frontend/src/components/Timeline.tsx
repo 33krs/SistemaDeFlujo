@@ -76,7 +76,7 @@ export function Timeline({ steps, onSignSuccess }: TimelineProps) {
                         ? 'Escalado por inactividad'
                         : 'En espera'}
             </p>
-            {step.status === 'pending' && (
+            {(step.status === 'pending' || step.status === 'escalated') && (
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={() => openModal(step, 'approve')}
