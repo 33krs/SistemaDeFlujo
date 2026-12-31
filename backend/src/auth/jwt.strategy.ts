@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +20,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: JwtPayload) {
+    // Without an identity, a `where: { requesterId: undefined }` filter would match every row.
+    if (!payload.sub || !payload.role) throw new UnauthorizedException();
     return { id: payload.sub, role: payload.role, department: payload.department };
   }
 }

@@ -2,9 +2,11 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from '../auth/auth.service.js';
+import { signatureKey } from '../auth/signature-key.js';
 import { AuthUser } from '../auth/current-user.decorator.js';
 import { ESCALATION_FALLBACK_ROLE, isDepartmentScoped } from '../common/approval-eligibility.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -21,6 +23,7 @@ export class SignaturesService {
     private prisma: PrismaService,
     private authService: AuthService,
     private jwt: JwtService,
+    private config: ConfigService,
     private notifications: NotificationsService,
     @InjectQueue('escalations') private escalationQueue: Queue
   ) {}
@@ -70,7 +73,7 @@ export class SignaturesService {
   private signToken(userId: string, stepId: string, action: 'approve' | 'reject') {
     return this.jwt.signAsync(
       { userId, stepId, action, timestamp: new Date().toISOString() },
-      { expiresIn: '10y' }
+      { expiresIn: '10y', secret: signatureKey(this.config.getOrThrow<string>('JWT_SECRET')) }
     );
   }
 

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SignaturesService } from './signatures.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -58,6 +59,7 @@ describe('SignaturesService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: AuthService, useValue: authService },
         { provide: JwtService, useValue: { signAsync: vi.fn().mockResolvedValue('token') } },
+        { provide: ConfigService, useValue: { getOrThrow: () => 'secret' } },
         { provide: NotificationsService, useValue: notifications },
         { provide: getQueueToken('escalations'), useValue: queue },
       ],
