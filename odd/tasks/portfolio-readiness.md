@@ -22,6 +22,7 @@ Delivery: `ask-on-risk`, no push without confirmation. Test runner: `npx vitest 
 - **S15** Presentation: "README en la raíz: problema, capturas, diagrama, decisiones técnicas y enlace a la demo."
 
 - **S16** Found while implementing: a wrong PIN while signing answered 401 and the web app ended the session. It answers 403 now.
+- **S17** Found by verification: default ports exposed public-PIN accounts; demo sessions broke after a reset; the reset could fail under load or on an undeletable file; escalation used two writes; uploads stayed on disk after a refusal and parallel PIN guesses passed the lockout (both predate this work).
 
 Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. Las exportaciones se rotulan como ejemplo."
 
@@ -44,6 +45,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T13 | S13 | inline | done | 685d264; passes on a clean compose stack |
 | T14 | S14 | inline | partial: demo mode done, public HTTPS site waits for a hosting decision | 4d04cf9; reset verified on a throwaway stack |
 | T15 | S15 | inline | partial: demo link waits for T14 | 4e8fd98 |
+| T16 | S17 | inline | done | 72e077c; RED 3 e2e, GREEN |
 
 ## Log
 
@@ -54,3 +56,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L5 (2026-12-31) Phase 2 verified: 106 unit, 28 backend e2e, lint, type check. A signature token was accepted as a session with no identity, which made `/requests/mine` return every request. Risk: item 2.
 - L6 (2026-12-31) Phase 5 verified: 106 unit, 35 backend e2e, 6 frontend, 1 browser test. Risk: item 3 (PIN failures on signing answer 403, role list extended).
 - L7 (2026-12-31) Phase 6 verified: 111 unit, 35 backend e2e, 8 frontend; on a compose stack in demo mode user creation answered 403 and a forced reset restored the demo data. Risk: item 1 (nightly wipe), 2, 5.
+- L8 (2026-12-31) Independent verifier over 56c54ca..6ad4b45: no authorization bypass, leak or double sign; demo and default-config defects fixed in 72e077c. Recheck: 115 unit, 38 backend e2e, 8 frontend, browser test on a clean compose stack, 10 resets under concurrent writes. Open by choice: demo visitors can still edit rules. TRUST_PROXY needs 2 behind a TLS proxy.
