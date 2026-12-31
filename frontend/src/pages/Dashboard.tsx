@@ -117,7 +117,7 @@ export function Dashboard() {
       {canExport && (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h3 className="font-semibold text-slate-800 text-lg mb-1">Exportaciones</h3>
-          <p className="text-slate-500 text-sm mb-4">Archivos generados a partir de las solicitudes aprobadas.</p>
+          <p className="text-slate-500 text-sm mb-4">Archivos de ejemplo generados a partir de las solicitudes aprobadas; no están validados ante el SII ni Previred.</p>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => handleExport('/files/sii-csv', 'libro_compras_sii.csv')}

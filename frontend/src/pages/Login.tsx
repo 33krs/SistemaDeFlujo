@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
+import { DEMO_ACCOUNTS, DEMO_PIN, isDemoMode } from '../lib/demo';
 
 export function Login() {
   const { login } = useAuth();
@@ -12,18 +13,22 @@ export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const signIn = async (userEmail: string, userPin: string) => {
     setError('');
     setLoading(true);
     try {
-      await login(email, pin);
+      await login(userEmail, userPin);
       navigate('/');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo iniciar sesión');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void signIn(email, pin);
   };
 
   return (
@@ -80,6 +85,27 @@ export function Login() {
             {loading ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
+
+        {isDemoMode() && (
+          <div className="px-8 pb-8 -mt-2">
+            <p className="text-xs text-slate-500 text-center mb-3">
+              Demo pública: entra con un clic. Los datos se borran cada noche.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void signIn(account.email, DEMO_PIN)}
+                  className="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg disabled:opacity-50"
+                >
+                  {account.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

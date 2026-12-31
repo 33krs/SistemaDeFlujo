@@ -6,11 +6,12 @@ import { ResetPinDto } from './dto/reset-pin.dto.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
+import { DemoReadOnlyGuard } from '../demo/demo-read-only.guard.js';
 
 const USER_ADMIN_ROLES = ['gerencia', 'rrhh'];
 
 @Controller('users')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, DemoReadOnlyGuard)
 @Roles(...USER_ADMIN_ROLES)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
