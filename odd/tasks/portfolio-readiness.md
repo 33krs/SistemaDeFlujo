@@ -27,11 +27,11 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 
 | ID | Specs | Route | Status | Commit / evidence |
 |----|-------|-------|--------|-------------------|
-| T1 | S1 | inline | in progress | |
-| T2 | S2 | inline | pending | |
-| T3 | S3 | inline | pending | |
-| T4 | S4 | inline | pending | |
-| T5 | S5 | inline | pending | |
+| T1 | S1 | inline | done | 491be6e, 147ef60, 6602167; review: medium, not due |
+| T2 | S2 | inline | done | dc31299; RED 5 e2e, GREEN |
+| T3 | S3 | inline | done | 3f3a72a; RED 3 e2e, GREEN |
+| T4 | S4 | inline | done | dc31299, 3f3a72a; RED 2 e2e, GREEN |
+| T5 | S5 | inline | done | 3f3a72a; RED 1 e2e, GREEN |
 | T6 | S6 | inline | pending | |
 | T7 | S7 | inline | pending | |
 | T8 | S8 | inline | pending | |
@@ -47,3 +47,5 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 
 - L1 (2026-12-31) "el objetivo es que quede funcional y que se pueda usar, para poder tenerlo como proyecto insignia de portafolio o CV"
 - L2 (2026-12-31) "Start the plan". The reviewed plan was not edited by the user.
+- L3 (2026-12-31) Phase 1 verified: 99 unit, 23 backend e2e, 2 frontend tests, type checks. The vacation form and escalated-step buttons were not checked in a browser yet. E2E suites collided on a shared database when run in parallel; they now run one file at a time. Risk: item 1, 3, 4. Native review of 6602167..phase-1 is due and awaits consent.
+- L4 (2026-12-31) Follow-up outside the plan: `verifyPin` counts failed attempts with a read-then-write, so parallel guesses can exceed the 5-attempt lockout.
