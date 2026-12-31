@@ -35,7 +35,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T6 | S6 | inline | done | 870934c; RED 2 e2e, GREEN |
 | T7 | S7 | inline | done | 8cac140, 870934c; RED 2 e2e, GREEN |
 | T8 | S8 | inline | done | 8c41a9d, 7c795a2; clean clone: compose up, 2MB upload, two signatures, approved |
-| T9 | S9 | inline | pending | |
+| T9 | S9 | inline | done | ea91093; every step replayed locally on a fresh clone and database; not run on GitHub |
 | T10 | S10 | inline | pending | |
 | T11 | S11 | inline | pending | |
 | T12 | S12 | inline | pending | |
