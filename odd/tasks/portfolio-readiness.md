@@ -32,8 +32,8 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T3 | S3 | inline | done | 3f3a72a; RED 3 e2e, GREEN |
 | T4 | S4 | inline | done | dc31299, 3f3a72a; RED 2 e2e, GREEN |
 | T5 | S5 | inline | done | 3f3a72a; RED 1 e2e, GREEN |
-| T6 | S6 | inline | pending | |
-| T7 | S7 | inline | pending | |
+| T6 | S6 | inline | done | 870934c; RED 2 e2e, GREEN |
+| T7 | S7 | inline | done | 8cac140, 870934c; RED 2 e2e, GREEN |
 | T8 | S8 | inline | pending | |
 | T9 | S9 | inline | pending | |
 | T10 | S10 | inline | pending | |
@@ -49,3 +49,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L2 (2026-12-31) "Start the plan". The reviewed plan was not edited by the user.
 - L3 (2026-12-31) Phase 1 verified: 99 unit, 23 backend e2e, 2 frontend tests, type checks. The vacation form and escalated-step buttons were not checked in a browser yet. E2E suites collided on a shared database when run in parallel; they now run one file at a time. Risk: item 1, 3, 4. Native review of 6602167..phase-1 is due and awaits consent.
 - L4 (2026-12-31) Follow-up outside the plan: `verifyPin` counts failed attempts with a read-then-write, so parallel guesses can exceed the 5-attempt lockout.
+- L5 (2026-12-31) Phase 2 verified: 106 unit, 28 backend e2e, lint, type check. A signature token was accepted as a session with no identity, which made `/requests/mine` return every request. Risk: item 2.
