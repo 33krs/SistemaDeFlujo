@@ -26,6 +26,7 @@ describe('Approval rules (e2e)', () => {
   let jefatura: TestUser;
   let gerencia: TestUser;
   let daysRuleId: number;
+  let amountRuleId: string;
 
   interface TestUser {
     id: string;
@@ -75,11 +76,21 @@ describe('Approval rules (e2e)', () => {
       },
     });
     daysRuleId = rule.id;
+    const amounts = await prisma.approvalRule.create({
+      data: {
+        name: `Board over 50000 ${RUN_ID}`,
+        type: 'expense',
+        priority: 1,
+        condition: { field: 'amount', operator: '>', value: 50000 },
+        actions: { addStep: 'gerencia' },
+      },
+    });
+    amountRuleId = amounts.id;
     await createUser('rrhh', 'rrhh', `HR ${RUN_ID}`);
   });
 
   afterAll(async () => {
-    await prisma.approvalRule.delete({ where: { id: daysRuleId } });
+    await prisma.approvalRule.deleteMany({ where: { id: { in: [daysRuleId, amountRuleId] } } });
     await app.close();
   });
 
