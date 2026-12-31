@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 // para que ambas reglas nunca diverjan.
 export const DEPARTMENT_SCOPED_ROLES = ['jefatura'];
 
+// With no explicit reporting line in the model, gerencia unblocks escalated steps and
+// takes over the ones nobody else is able to approve.
+export const ESCALATION_FALLBACK_ROLE = 'gerencia';
+
 export function isDepartmentScoped(role: string): boolean {
   return DEPARTMENT_SCOPED_ROLES.includes(role);
 }

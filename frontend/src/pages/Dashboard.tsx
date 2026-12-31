@@ -37,6 +37,8 @@ export function Dashboard() {
     description: '',
     providerRut: '',
     providerName: '',
+    startDate: '',
+    endDate: '',
   });
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
@@ -79,7 +81,10 @@ export function Dashboard() {
   const handleCreate = async () => {
     try {
       setCreateError('');
-      const data: Record<string, unknown> = { amount: newReq.amount, description: newReq.description };
+      const data: Record<string, unknown> =
+        newReq.type === 'vacation'
+          ? { startDate: newReq.startDate, endDate: newReq.endDate, description: newReq.description }
+          : { amount: newReq.amount, description: newReq.description };
       if (newReq.type === 'expense') {
         if (newReq.providerRut) data.providerRut = newReq.providerRut;
         if (newReq.providerName) data.providerName = newReq.providerName;
@@ -98,7 +103,7 @@ export function Dashboard() {
       }
 
       setIsModalOpen(false);
-      setNewReq({ type: 'expense', amount: 0, description: '', providerRut: '', providerName: '' });
+      setNewReq({ type: 'expense', amount: 0, description: '', providerRut: '', providerName: '', startDate: '', endDate: '' });
       setReceiptFile(null);
       refresh();
     } catch (e) {
@@ -238,10 +243,26 @@ export function Dashboard() {
                   <option value="vacation">Vacaciones</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Monto / Días</label>
-                <input type="number" className="w-full p-2 border rounded-lg" value={newReq.amount} onChange={e => setNewReq({...newReq, amount: parseInt(e.target.value)})} />
-              </div>
+              {newReq.type === 'expense' ? (
+                <div>
+                  <label htmlFor="new-amount" className="block text-sm font-medium text-slate-700 mb-1">Monto</label>
+                  <input id="new-amount" type="number" className="w-full p-2 border rounded-lg" value={newReq.amount} onChange={e => setNewReq({...newReq, amount: parseInt(e.target.value)})} />
+                </div>
+              ) : (
+                <div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="new-start" className="block text-sm font-medium text-slate-700 mb-1">Desde</label>
+                      <input id="new-start" type="date" className="w-full p-2 border rounded-lg" value={newReq.startDate} onChange={e => setNewReq({...newReq, startDate: e.target.value})} />
+                    </div>
+                    <div>
+                      <label htmlFor="new-end" className="block text-sm font-medium text-slate-700 mb-1">Hasta</label>
+                      <input id="new-end" type="date" className="w-full p-2 border rounded-lg" value={newReq.endDate} min={newReq.startDate} onChange={e => setNewReq({...newReq, endDate: e.target.value})} />
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Se cuentan los días de lunes a viernes.</p>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
                 <input type="text" className="w-full p-2 border rounded-lg" value={newReq.description} onChange={e => setNewReq({...newReq, description: e.target.value})} />

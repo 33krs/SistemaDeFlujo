@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { ESCALATION_FALLBACK_ROLE, findEligibleApprovers } from '../common/approval-eligibility.js';
 
 const REQUEST_TYPE_LABEL: Record<string, string> = {
   expense: 'rendición de gastos',
@@ -10,10 +11,15 @@ const REQUEST_TYPE_LABEL: Record<string, string> = {
 };
 
 const ESCALATION_DELAY_MS = 72 * 60 * 60 * 1000;
-const BASE_STEPS_BY_TYPE: Record<string, { role: string; order: number }[]> = {
-  vacation: [{ role: 'jefatura', order: 1 }],
-  expense: [{ role: 'jefatura', order: 1 }],
+const BASE_STEPS_BY_TYPE: Record<string, string[]> = {
+  vacation: ['jefatura'],
+  expense: ['jefatura'],
 };
+
+export interface Requester {
+  id: string;
+  department: string;
+}
 
 @Injectable()
 export class WorkflowService {
@@ -24,24 +30,17 @@ export class WorkflowService {
   ) {}
 
   /**
-   * Genera los pasos de aprobación para una solicitud basada en reglas dinámicas
+   * Returns the approver roles for a request, in signing order, applying the dynamic rules.
+   * It only reads, so callers can refuse a request before persisting anything.
    */
-  async generateStepsForRequest(
-    requestId: string,
-    requestData: Record<string, any>,
-    type: string,
-    requesterDepartment: string
-  ) {
-    // 1. Obtener las reglas activas para este tipo de solicitud, ordenadas por prioridad
+  async planSteps(requestData: Record<string, any>, type: string, requester: Requester): Promise<string[]> {
     const rules = await this.prisma.approvalRule.findMany({
       where: { isActive: true, type },
       orderBy: { priority: 'asc' },
     });
 
-    // 2. Definir los pasos base según el tipo
-    let steps = (BASE_STEPS_BY_TYPE[type] ?? []).map((s) => ({ ...s }));
+    let roles = (BASE_STEPS_BY_TYPE[type] ?? []).slice();
 
-    // 3. Evaluar el motor de reglas (State Machine simple)
     for (const rule of rules) {
       const condition = rule.condition as Record<string, any>;
       const actions = rule.actions as Record<string, any>;
@@ -62,49 +61,66 @@ export class WorkflowService {
       }
 
       if (matches) {
-        if (actions.addStep && !steps.some((s) => s.role === actions.addStep)) {
-          // Agregar un nuevo rol a la cadena de aprobación
-          steps.push({ role: actions.addStep, order: steps.length + 1 });
-        }
-        if (actions.skipStep) {
-          // Remover un rol si se cumple la condición
-          steps = steps.filter((s) => s.role !== actions.skipStep);
-          // Re-ordenar
-          steps.forEach((s, i) => (s.order = i + 1));
-        }
+        if (actions.addStep && !roles.includes(actions.addStep)) roles.push(actions.addStep);
+        if (actions.skipStep) roles = roles.filter((role) => role !== actions.skipStep);
       }
     }
 
-    // 4. Crear los pasos en la base de datos
-    for (const step of steps) {
+    const assigned: string[] = [];
+    for (const role of roles) {
+      const approverRole = await this.resolveApproverRole(role, requester);
+      if (!assigned.includes(approverRole)) assigned.push(approverRole);
+    }
+    return assigned;
+  }
+
+  /** Persists the planned steps and opens the first one. */
+  async generateStepsForRequest(requestId: string, roles: string[], type: string, requester: Requester) {
+    for (const [index, approverRole] of roles.entries()) {
       const createdStep = await this.prisma.approvalStep.create({
         data: {
           requestId,
-          stepOrder: step.order,
-          approverRole: step.role,
-          status: step.order === 1 ? 'pending' : 'waiting', // Solo el paso 1 está pendiente inicialmente
+          stepOrder: index + 1,
+          approverRole,
+          status: index === 0 ? 'pending' : 'waiting',
         },
       });
 
-      if (step.order === 1) {
+      if (index === 0) {
         await this.escalationQueue.add(
           'check-timeout',
           { stepId: createdStep.id },
           { delay: ESCALATION_DELAY_MS, jobId: createdStep.id }
         );
         await this.notifications.notifyApprovalPending(
-          step.role,
-          requesterDepartment,
+          approverRole,
+          requester.department,
           `Nueva solicitud de ${REQUEST_TYPE_LABEL[type] ?? type} pendiente de tu aprobación.`,
-          requestId
+          requestId,
+          requester.id
         );
       }
     }
 
-    // 5. Actualizar el estado de la solicitud principal
     await this.prisma.request.update({
       where: { id: requestId },
-      data: { status: steps.length > 0 ? 'pending' : 'approved' },
+      data: { status: roles.length > 0 ? 'pending' : 'approved' },
     });
+  }
+
+  /** A requester never approves their own request: without another approver, gerencia takes the step. */
+  private async resolveApproverRole(role: string, requester: Requester): Promise<string> {
+    if (await this.hasOtherApprover(role, requester)) return role;
+    if (role !== ESCALATION_FALLBACK_ROLE && (await this.hasOtherApprover(ESCALATION_FALLBACK_ROLE, requester))) {
+      return ESCALATION_FALLBACK_ROLE;
+    }
+    throw new BadRequestException(
+      `No hay nadie que pueda aprobar esta solicitud (rol requerido: ${role}). Pide que se registre un aprobador.`
+    );
+  }
+
+  private async hasOtherApprover(role: string, requester: Requester) {
+    const approvers = await findEligibleApprovers(this.prisma, role, requester.department);
+    return approvers.some((approver) => approver.id !== requester.id);
   }
 }

@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { RequestDataDto } from './dto/create-request.dto.js';
+import { countBusinessDays } from '../common/business-days.js';
 
 @Injectable()
 export class RequestsService {
@@ -11,24 +12,30 @@ export class RequestsService {
   ) {}
 
   async createRequest(data: RequestDataDto, type: string, requesterId: string, requesterDepartment: string) {
-    // 1. Crear solicitud inicial como borrador
+    const requestData = type === 'vacation' ? this.withVacationDays(data) : data;
+    const requester = { id: requesterId, department: requesterDepartment };
+
+    // Plan first: a request nobody can approve is refused before anything is stored.
+    const approverRoles = await this.workflow.planSteps(requestData, type, requester);
+
     const request = await this.prisma.request.create({
-      data: {
-        type,
-        requesterId,
-        status: 'draft',
-        data: data as object,
-      },
+      data: { type, requesterId, status: 'draft', data: requestData as object },
     });
+    await this.workflow.generateStepsForRequest(request.id, approverRoles, type, requester);
 
-    // 2. Ejecutar motor de reglas para generar el flujo (State Machine)
-    await this.workflow.generateStepsForRequest(request.id, data, type, requesterDepartment);
-
-    // 3. Retornar la solicitud con sus pasos generados
     return this.prisma.request.findUnique({
       where: { id: request.id },
       include: { steps: { orderBy: { stepOrder: 'asc' } } },
     });
+  }
+
+  /** The day count drives approval rules and exports, so it is never taken from the client. */
+  private withVacationDays(data: RequestDataDto) {
+    const days = countBusinessDays(data.startDate, data.endDate);
+    if (!days) {
+      throw new BadRequestException('Indica un rango de fechas válido con al menos un día hábil');
+    }
+    return { ...data, days };
   }
 
   async getRequests(skip: number, take: number) {

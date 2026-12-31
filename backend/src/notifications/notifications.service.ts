@@ -20,10 +20,16 @@ export class NotificationsService {
   }
 
   /** Notifica a todos los usuarios habilitados para actuar sobre un paso recién habilitado. */
-  async notifyApprovalPending(approverRole: string, requesterDepartment: string, message: string, requestId: string) {
+  async notifyApprovalPending(
+    approverRole: string,
+    requesterDepartment: string,
+    message: string,
+    requestId: string,
+    requesterId?: string
+  ) {
     const approvers = await findEligibleApprovers(this.prisma, approverRole, requesterDepartment);
     await this.notifyUsers(
-      approvers.map((u) => u.id),
+      approvers.map((u) => u.id).filter((id) => id !== requesterId),
       'approval_pending',
       message,
       requestId
