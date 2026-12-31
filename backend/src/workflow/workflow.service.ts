@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { bestEffort } from '../common/best-effort.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -23,6 +24,8 @@ export interface Requester {
 
 @Injectable()
 export class WorkflowService {
+  private readonly logger = new Logger(WorkflowService.name);
+
   constructor(
     private prisma: PrismaService,
     @InjectQueue('escalations') private escalationQueue: Queue,
@@ -87,17 +90,21 @@ export class WorkflowService {
       });
 
       if (index === 0) {
-        await this.escalationQueue.add(
-          'check-timeout',
-          { stepId: createdStep.id },
-          { delay: ESCALATION_DELAY_MS, jobId: createdStep.id }
+        await bestEffort(this.logger, `Escalation timer of step ${createdStep.id}`, () =>
+          this.escalationQueue.add(
+            'check-timeout',
+            { stepId: createdStep.id },
+            { delay: ESCALATION_DELAY_MS, jobId: createdStep.id }
+          )
         );
-        await this.notifications.notifyApprovalPending(
-          approverRole,
-          requester.department,
-          `Nueva solicitud de ${REQUEST_TYPE_LABEL[type] ?? type} pendiente de tu aprobación.`,
-          requestId,
-          requester.id
+        await bestEffort(this.logger, `Approver notification of step ${createdStep.id}`, () =>
+          this.notifications.notifyApprovalPending(
+            approverRole,
+            requester.department,
+            `Nueva solicitud de ${REQUEST_TYPE_LABEL[type] ?? type} pendiente de tu aprobación.`,
+            requestId,
+            requester.id
+          )
         );
       }
     }

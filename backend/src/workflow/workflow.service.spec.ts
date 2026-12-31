@@ -104,4 +104,13 @@ describe('WorkflowService', () => {
     expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'approved' } });
     expect(notifications.notifyApprovalPending).not.toHaveBeenCalled();
   });
+
+  it('still opens the request when the escalation timer cannot be scheduled', async () => {
+    queue.add.mockRejectedValueOnce(new Error('redis down'));
+
+    await service.generateStepsForRequest('req-1', ['jefatura'], 'expense', requester);
+
+    expect(notifications.notifyApprovalPending).toHaveBeenCalled();
+    expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'pending' } });
+  });
 });

@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { JwtService } from '@nestjs/jwt';
@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { signatureKey } from '../auth/signature-key.js';
+import { bestEffort } from '../common/best-effort.js';
 import { AuthUser } from '../auth/current-user.decorator.js';
 import { ACTIONABLE_STATUSES, signingDenial } from '../common/approval-eligibility.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -18,6 +19,8 @@ type PendingStep = Prisma.ApprovalStepGetPayload<{ include: { request: { include
 
 @Injectable()
 export class SignaturesService {
+  private readonly logger = new Logger(SignaturesService.name);
+
   constructor(
     private prisma: PrismaService,
     private authService: AuthService,
@@ -98,27 +101,35 @@ export class SignaturesService {
       return next;
     });
 
-    await this.escalationQueue.remove(stepId).catch(() => undefined);
+    await bestEffort(this.logger, `Removing the escalation timer of step ${stepId}`, () =>
+      this.escalationQueue.remove(stepId)
+    );
 
     if (nextStep) {
-      await this.escalationQueue.add(
-        'check-timeout',
-        { stepId: nextStep.id },
-        { delay: ESCALATION_DELAY_MS, jobId: nextStep.id }
+      await bestEffort(this.logger, `Escalation timer of step ${nextStep.id}`, () =>
+        this.escalationQueue.add(
+          'check-timeout',
+          { stepId: nextStep.id },
+          { delay: ESCALATION_DELAY_MS, jobId: nextStep.id }
+        )
       );
-      await this.notifications.notifyApprovalPending(
-        nextStep.approverRole,
-        step.request.requester.department,
-        `Solicitud de ${step.request.type === 'expense' ? 'rendición de gastos' : 'vacaciones'} pendiente de tu aprobación.`,
-        step.requestId,
-        step.request.requesterId
+      await bestEffort(this.logger, `Approver notification of step ${nextStep.id}`, () =>
+        this.notifications.notifyApprovalPending(
+          nextStep.approverRole,
+          step.request.requester.department,
+          `Solicitud de ${step.request.type === 'expense' ? 'rendición de gastos' : 'vacaciones'} pendiente de tu aprobación.`,
+          step.requestId,
+          step.request.requesterId
+        )
       );
     } else {
-      await this.notifications.notifyUser(
-        step.request.requesterId,
-        'request_approved',
-        'Tu solicitud fue aprobada en su totalidad.',
-        step.requestId
+      await bestEffort(this.logger, `Approval notification of request ${step.requestId}`, () =>
+        this.notifications.notifyUser(
+          step.request.requesterId,
+          'request_approved',
+          'Tu solicitud fue aprobada en su totalidad.',
+          step.requestId
+        )
       );
     }
 
@@ -145,13 +156,17 @@ export class SignaturesService {
       await tx.request.update({ where: { id: step.requestId }, data: { status: 'rejected' } });
     });
 
-    await this.escalationQueue.remove(stepId).catch(() => undefined);
+    await bestEffort(this.logger, `Removing the escalation timer of step ${stepId}`, () =>
+      this.escalationQueue.remove(stepId)
+    );
 
-    await this.notifications.notifyUser(
-      step.request.requesterId,
-      'request_rejected',
-      `Tu solicitud fue rechazada: ${reason}`,
-      step.requestId
+    await bestEffort(this.logger, `Rejection notification of request ${step.requestId}`, () =>
+      this.notifications.notifyUser(
+        step.request.requesterId,
+        'request_rejected',
+        `Tu solicitud fue rechazada: ${reason}`,
+        step.requestId
+      )
     );
 
     return { success: true };

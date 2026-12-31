@@ -193,4 +193,14 @@ describe('SignaturesService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
   });
+
+  it('reports success when the queue fails after the signature is saved', async () => {
+    prisma.approvalStep.findFirst.mockResolvedValue({ id: 'step-2', approverRole: 'gerencia' });
+    queue.add.mockRejectedValueOnce(new Error('redis down'));
+
+    await expect(service.signApproval(jefaturaSameDept, 'step-1', '123456', '127.0.0.1')).resolves.toEqual({
+      success: true,
+    });
+    expect(notifications.notifyApprovalPending).toHaveBeenCalled();
+  });
 });
