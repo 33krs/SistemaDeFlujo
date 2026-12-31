@@ -2,6 +2,16 @@
 
 NestJS API for authentication, approval requests, configurable rules, signatures, notifications, attachments, and escalation jobs. PostgreSQL stores application data; Redis backs background jobs.
 
+## Run everything with Docker
+
+Set `POSTGRES_PASSWORD` and a `JWT_SECRET` of at least 32 characters in the root `.env`, then from the repository root:
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://localhost`. Migrations run on start and demo users are created (PIN `123456`). Set `SEED_DEMO_DATA=false` to skip them. If a port is taken, override `FRONTEND_HOST_PORT`, `BACKEND_HOST_PORT`, `POSTGRES_HOST_PORT` or `REDIS_HOST_PORT`.
+
 ## Local development
 
 1. From the repository root, copy `.env.example` to `.env`. Set a real `POSTGRES_PASSWORD` and a `JWT_SECRET` of at least 32 characters.
@@ -20,7 +30,7 @@ NestJS API for authentication, approval requests, configurable rules, signatures
 4. From `backend/`, run:
 
    ```bash
-   npm ci --legacy-peer-deps
+   npm ci
    npx prisma generate
    npx prisma migrate deploy
    npm run start:dev
@@ -35,6 +45,8 @@ Run `npm test` for unit tests, `npm run lint` for linting, and `npm run build` f
 ## Deployment notes
 
 - Supply `DATABASE_URL`, `JWT_SECRET`, and Redis connectivity through the deployment environment; never commit `.env` files.
-- Apply Prisma migrations before starting the API. The current Dockerfile does not run migrations automatically.
-- The current dependency set requires `--legacy-peer-deps` with `npm ci` because `@nestjs/throttler@6.5.0` does not declare Nest 12 compatibility. The Dockerfile still uses plain `npm install`; a full `docker compose up --build` deployment is not verified.
-- `prisma/seed.ts` contains demo users and a known demo PIN, but its configured `tsx` runner is not declared as a dependency. Do not rely on demo credentials for deployment.
+- The backend image applies pending Prisma migrations before starting.
+- Uploaded files live in the `uploads` volume; include it in backups together with the database.
+- `SEED_DEMO_DATA` creates accounts with a public PIN. Disable it anywhere real data is stored.
+- `TRUST_PROXY` is the number of reverse proxies in front of the API. Raise it if you add a TLS proxy.
+- Serve the app over HTTPS in public deployments.
