@@ -21,6 +21,8 @@ Delivery: `ask-on-risk`, no push without confirmation. Test runner: `npx vitest 
 - **S14** Demo: "Sitio público con HTTPS, acceso demo por rol en un clic, datos que se restauran cada noche y gestión de usuarios bloqueada."
 - **S15** Presentation: "README en la raíz: problema, capturas, diagrama, decisiones técnicas y enlace a la demo."
 
+- **S16** Found while implementing: a wrong PIN while signing answered 401 and the web app ended the session. It answers 403 now.
+
 Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. Las exportaciones se rotulan como ejemplo."
 
 ## Tasks
@@ -36,10 +38,10 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T7 | S7 | inline | done | 8cac140, 870934c; RED 2 e2e, GREEN |
 | T8 | S8 | inline | done | 8c41a9d, 7c795a2; clean clone: compose up, 2MB upload, two signatures, approved |
 | T9 | S9 | inline | done | ea91093; every step replayed locally on a fresh clone and database; not run on GitHub |
-| T10 | S10 | inline | pending | |
-| T11 | S11 | inline | pending | |
-| T12 | S12 | inline | pending | |
-| T13 | S13 | inline | pending | |
+| T10 | S10 | inline | done | ee6b8c9 |
+| T11 | S11 | inline | done | ee6b8c9, 46cb5db |
+| T12 | S12 | inline | done | 46cb5db |
+| T13 | S13 | inline | done | 685d264; passes on a clean compose stack |
 | T14 | S14 | inline | pending, hosting decision open | |
 | T15 | S15 | inline | pending, demo link depends on T14 | |
 
@@ -50,3 +52,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L3 (2026-12-31) Phase 1 verified: 99 unit, 23 backend e2e, 2 frontend tests, type checks. The vacation form and escalated-step buttons were not checked in a browser yet. E2E suites collided on a shared database when run in parallel; they now run one file at a time. Risk: item 1, 3, 4. Native review of 6602167..phase-1 is due and awaits consent.
 - L4 (2026-12-31) Follow-up outside the plan: `verifyPin` counts failed attempts with a read-then-write, so parallel guesses can exceed the 5-attempt lockout.
 - L5 (2026-12-31) Phase 2 verified: 106 unit, 28 backend e2e, lint, type check. A signature token was accepted as a session with no identity, which made `/requests/mine` return every request. Risk: item 2.
+- L6 (2026-12-31) Phase 5 verified: 106 unit, 35 backend e2e, 6 frontend, 1 browser test. Risk: item 3 (PIN failures on signing answer 403, role list extended).
