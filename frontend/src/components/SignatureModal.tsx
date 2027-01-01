@@ -60,7 +60,7 @@ export function SignatureModal({ isOpen, mode = 'approve', onClose, onConfirm, s
           <div className="text-center mb-6">
             <p className="text-slate-600 text-sm">
               Estás a punto de {isReject ? 'rechazar' : 'firmar la aprobación'} como <span className="font-semibold text-slate-800">{stepName}</span>.
-              Esta acción tiene validez legal y quedará registrada.
+              Esta acción quedará registrada.
             </p>
           </div>
 

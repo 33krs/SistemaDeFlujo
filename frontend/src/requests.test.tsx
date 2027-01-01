@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RequestDetail } from './components/RequestDetail';
+import { SignatureModal } from './components/SignatureModal';
 import { Timeline } from './components/Timeline';
 import { PendingApprovals } from './pages/PendingApprovals';
 import { Dashboard } from './pages/Dashboard';
@@ -49,6 +50,15 @@ describe('Timeline', () => {
     rerender(<Timeline steps={[{ ...step, canSign: false }]} onSignSuccess={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Firmar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Rechazar' })).toBeNull();
+  });
+});
+
+describe('SignatureModal', () => {
+  it('says the action is recorded without claiming legal validity', () => {
+    render(<SignatureModal isOpen stepName="jefatura" onClose={() => {}} onConfirm={() => {}} />);
+
+    expect(screen.getByText(/Esta acción quedará registrada\./)).toBeTruthy();
+    expect(screen.queryByText(/validez legal/)).toBeNull();
   });
 });
 
