@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SignaturesService } from './signatures.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,6 +19,7 @@ describe('SignaturesService', () => {
     };
     signature: { create: ReturnType<typeof vi.fn> };
     request: { update: ReturnType<typeof vi.fn> };
+    $transaction: ReturnType<typeof vi.fn>;
   };
   let authService: { verifyPin: ReturnType<typeof vi.fn> };
   let queue: { add: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
@@ -40,11 +42,12 @@ describe('SignaturesService', () => {
       approvalStep: {
         findUnique: vi.fn().mockResolvedValue(pendingStep),
         update: vi.fn().mockResolvedValue({}),
-        updateMany: vi.fn().mockResolvedValue({}),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findFirst: vi.fn().mockResolvedValue(null),
       },
       signature: { create: vi.fn().mockResolvedValue({}) },
       request: { update: vi.fn().mockResolvedValue({}) },
+      $transaction: vi.fn().mockImplementation((work) => work(prisma)),
     };
     authService = { verifyPin: vi.fn().mockResolvedValue({ id: 'user-1' }) };
     queue = { add: vi.fn().mockResolvedValue({}), remove: vi.fn().mockResolvedValue({}) };
@@ -56,6 +59,7 @@ describe('SignaturesService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: AuthService, useValue: authService },
         { provide: JwtService, useValue: { signAsync: vi.fn().mockResolvedValue('token') } },
+        { provide: ConfigService, useValue: { getOrThrow: () => 'secret' } },
         { provide: NotificationsService, useValue: notifications },
         { provide: getQueueToken('escalations'), useValue: queue },
       ],
@@ -113,8 +117,11 @@ describe('SignaturesService', () => {
     const result = await service.signApproval(jefaturaSameDept, 'step-1', '123456', '127.0.0.1');
 
     expect(result).toEqual({ success: true });
-    expect(prisma.approvalStep.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'step-1' }, data: expect.objectContaining({ status: 'approved' }) })
+    expect(prisma.approvalStep.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'step-1', status: 'pending' },
+        data: expect.objectContaining({ status: 'approved' }),
+      })
     );
     expect(queue.remove).toHaveBeenCalledWith('step-1');
     expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'approved' } });
@@ -128,9 +135,25 @@ describe('SignaturesService', () => {
 
     expect(prisma.approvalStep.update).toHaveBeenCalledWith({ where: { id: 'step-2' }, data: { status: 'pending' } });
     expect(queue.add).toHaveBeenCalledWith('check-timeout', { stepId: 'step-2' }, expect.objectContaining({ jobId: 'step-2' }));
-    expect(prisma.request.update).not.toHaveBeenCalled();
-    expect(notifications.notifyApprovalPending).toHaveBeenCalledWith('gerencia', 'Operaciones', expect.any(String), 'req-1');
+    expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'pending' } });
+    expect(notifications.notifyApprovalPending).toHaveBeenCalledWith('gerencia', 'Operaciones', expect.any(String), 'req-1', 'requester-1');
     expect(notifications.notifyUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses to record a signature when another one claimed the step first', async () => {
+    prisma.approvalStep.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.signApproval(jefaturaSameDept, 'step-1', '123456', '127.0.0.1')).rejects.toThrow(
+      BadRequestException
+    );
+    expect(prisma.signature.create).not.toHaveBeenCalled();
+    expect(queue.remove).not.toHaveBeenCalled();
+  });
+
+  it('never lets the requester sign their own request', async () => {
+    await expect(
+      service.signApproval({ ...jefaturaSameDept, id: 'requester-1' }, 'step-1', '123456', '127.0.0.1')
+    ).rejects.toThrow(ForbiddenException);
   });
 
   describe('rejectApproval', () => {
@@ -141,8 +164,8 @@ describe('SignaturesService', () => {
       expect(prisma.signature.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ action: 'reject', reason: 'Falta boleta de respaldo' }) })
       );
-      expect(prisma.approvalStep.update).toHaveBeenCalledWith({
-        where: { id: 'step-1' },
+      expect(prisma.approvalStep.updateMany).toHaveBeenCalledWith({
+        where: { id: 'step-1', status: 'pending' },
         data: expect.objectContaining({ status: 'rejected', comments: 'Falta boleta de respaldo' }),
       });
       expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'rejected' } });
@@ -169,5 +192,15 @@ describe('SignaturesService', () => {
         service.rejectApproval(jefaturaOtherDept, 'step-1', '123456', 'Monto excesivo', '127.0.0.1')
       ).rejects.toThrow(ForbiddenException);
     });
+  });
+
+  it('reports success when the queue fails after the signature is saved', async () => {
+    prisma.approvalStep.findFirst.mockResolvedValue({ id: 'step-2', approverRole: 'gerencia' });
+    queue.add.mockRejectedValueOnce(new Error('redis down'));
+
+    await expect(service.signApproval(jefaturaSameDept, 'step-1', '123456', '127.0.0.1')).resolves.toEqual({
+      success: true,
+    });
+    expect(notifications.notifyApprovalPending).toHaveBeenCalled();
   });
 });

@@ -39,6 +39,9 @@ describe('Attachments (e2e)', () => {
       data: { email: email('other'), name: 'Other Employee', department: 'Finanzas', role: 'finanzas', pinHash },
     });
 
+    await prisma.user.create({
+      data: { email: email('approver'), name: 'Approver', department: 'Operaciones', role: 'jefatura', pinHash },
+    });
     const login = async (userEmail: string) => {
       const res = await request(app.getHttpServer()).post('/auth/login').send({ email: userEmail, pin: '123456' }).expect(200);
       return res.body.accessToken as string;

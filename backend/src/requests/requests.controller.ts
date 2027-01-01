@@ -11,13 +11,18 @@ export class RequestsController {
   constructor(private readonly requestsService: RequestsService) {}
 
   @Get()
-  async getRequests(@Query() query: PaginationQueryDto) {
-    return this.requestsService.getRequests(query.skip ?? 0, query.take ?? 20);
+  async getRequests(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto) {
+    return this.requestsService.getRequests(user, query.skip ?? 0, query.take ?? 20);
+  }
+
+  @Get('pending')
+  async getPendingApprovals(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto) {
+    return this.requestsService.getPendingApprovals(user, query.skip ?? 0, query.take ?? 20);
   }
 
   @Get('stats')
-  async getStats() {
-    return this.requestsService.getStats();
+  async getStats(@CurrentUser() user: AuthUser) {
+    return this.requestsService.getStats(user);
   }
 
   @Get('mine')

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Plus, KeyRound, UserPlus } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
+import { isDemoMode } from '../lib/demo';
 
-const ROLES = ['jefatura', 'gerencia', 'finanzas', 'rrhh'];
+const ROLES = ['colaborador', 'jefatura', 'gerencia', 'finanzas', 'rrhh'];
 
 interface UserRow {
   id: string;
@@ -25,7 +26,7 @@ export function Users() {
     name: '',
     rut: '',
     department: '',
-    role: 'jefatura',
+    role: 'colaborador',
     pin: '',
   });
 
@@ -48,7 +49,7 @@ export function Users() {
     try {
       setError('');
       await apiFetch('/users', { method: 'POST', body: JSON.stringify(newUser) });
-      setNewUser({ email: '', name: '', rut: '', department: '', role: 'jefatura', pin: '' });
+      setNewUser({ email: '', name: '', rut: '', department: '', role: 'colaborador', pin: '' });
       fetchUsers();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error de conexión');
@@ -79,6 +80,11 @@ export function Users() {
 
   return (
     <div className="space-y-6">
+      {isDemoMode() && (
+        <p className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl p-4">
+          En la demo puedes ver los usuarios, pero no crearlos ni modificarlos.
+        </p>
+      )}
       <div>
         <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Gestión de Usuarios</h2>
         <p className="text-slate-500 text-sm mt-1">Crea empleados, ajusta su rol/departamento y resetea su PIN.</p>

@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# Approval Flow Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React application for signing in, viewing requests, building approval rules, and managing users. It calls the NestJS API; start the API first using [`../backend/README.md`](../backend/README.md).
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From `frontend/`:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+cp .env.example .env
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open `http://localhost:5173`. `VITE_API_URL` in `.env` selects the API base URL and defaults to `http://localhost:3000`. Vite embeds this value in the frontend build, so set it before building for another environment.
+
+## Checks
+
+Run `npm test` for the frontend authentication-flow tests, `npm run lint` for linting, and `npm run build` for type checking and a production bundle. The authentication tests use mocked API responses; they do not replace the backend e2e suite.
+
+## Deployment notes
+
+The frontend Dockerfile builds static files and serves them with Nginx. Set the correct API URL during the build, and deploy the API with its database, Redis, migrations, and secrets configured. The current Docker Compose stack has not been validated as a complete production deployment.

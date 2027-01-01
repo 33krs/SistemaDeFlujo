@@ -1,10 +1,15 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Behind a reverse proxy, rate limits and signature records need the client's address.
+  const trustedProxies = Number(process.env.TRUST_PROXY ?? 0);
+  if (trustedProxies > 0) app.set('trust proxy', trustedProxies);
 
   app.use(helmet());
 

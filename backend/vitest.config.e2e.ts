@@ -7,5 +7,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    // Suites share one database and queue, so they must not run at the same time.
+    fileParallelism: false,
   },
 });

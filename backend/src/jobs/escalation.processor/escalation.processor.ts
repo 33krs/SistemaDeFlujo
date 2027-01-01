@@ -2,16 +2,12 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { ESCALATION_FALLBACK_ROLE } from '../../common/approval-eligibility.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 
 interface CheckTimeoutJob {
   stepId: string;
 }
-
-// Rol de respaldo notificado cuando un paso se escala: al no existir una jerarquía de
-// "jefe directo" explícita en el modelo, Gerencia (rol a nivel de toda la empresa) actúa
-// como responsable por defecto de destrabar solicitudes estancadas.
-const ESCALATION_FALLBACK_ROLE = 'gerencia';
 
 @Processor('escalations')
 export class EscalationProcessor extends WorkerHost {
@@ -38,18 +34,20 @@ export class EscalationProcessor extends WorkerHost {
       return;
     }
 
-    await this.prisma.approvalStep.update({
-      where: { id: stepId },
-      data: {
-        status: 'escalated',
-        comments: 'Escalado automáticamente: no fue firmado dentro del plazo de 72 horas.',
-      },
+    // One transaction, and conditional: a signature that lands right now must not be overwritten.
+    const escalated = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.approvalStep.updateMany({
+        where: { id: stepId, status: 'pending' },
+        data: {
+          status: 'escalated',
+          comments: 'Escalado automáticamente: no fue firmado dentro del plazo de 72 horas.',
+        },
+      });
+      if (count !== 1) return false;
+      await tx.request.update({ where: { id: step.requestId }, data: { status: 'escalated' } });
+      return true;
     });
-
-    await this.prisma.request.update({
-      where: { id: step.requestId },
-      data: { status: 'escalated' },
-    });
+    if (!escalated) return;
 
     this.logger.warn(
       `Paso ${stepId} (rol requerido: ${step.approverRole}) escalado por inactividad. Solicitud ${step.requestId} marcada como 'escalated'.`

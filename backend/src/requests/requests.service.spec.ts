@@ -14,7 +14,7 @@ describe('RequestsService', () => {
       groupBy: ReturnType<typeof vi.fn>;
     };
   };
-  let workflow: { generateStepsForRequest: ReturnType<typeof vi.fn> };
+  let workflow: { planSteps: ReturnType<typeof vi.fn>; generateStepsForRequest: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     prisma = {
@@ -26,7 +26,10 @@ describe('RequestsService', () => {
         groupBy: vi.fn().mockResolvedValue([]),
       },
     };
-    workflow = { generateStepsForRequest: vi.fn().mockResolvedValue(undefined) };
+    workflow = {
+      planSteps: vi.fn().mockResolvedValue(['jefatura']),
+      generateStepsForRequest: vi.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -49,7 +52,30 @@ describe('RequestsService', () => {
     expect(prisma.request.create).toHaveBeenCalledWith({
       data: { type: 'expense', requesterId: 'user-1', status: 'draft', data: { amount: 1000 } },
     });
-    expect(workflow.generateStepsForRequest).toHaveBeenCalledWith('req-1', { amount: 1000 }, 'expense', 'Operaciones');
+    expect(workflow.generateStepsForRequest).toHaveBeenCalledWith('req-1', ['jefatura'], 'expense', {
+      id: 'user-1',
+      department: 'Operaciones',
+    });
+  });
+
+  it('derives the day count of a vacation from its dates', async () => {
+    await service.createRequest(
+      { startDate: '2027-01-04', endDate: '2027-01-12', days: 30 },
+      'vacation',
+      'user-1',
+      'Operaciones'
+    );
+
+    expect(prisma.request.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ data: { startDate: '2027-01-04', endDate: '2027-01-12', days: 7 } }),
+    });
+  });
+
+  it('stores nothing when the request cannot be planned', async () => {
+    workflow.planSteps.mockRejectedValue(new Error('no approver'));
+
+    await expect(service.createRequest({ amount: 1 }, 'expense', 'user-1', 'Operaciones')).rejects.toThrow('no approver');
+    expect(prisma.request.create).not.toHaveBeenCalled();
   });
 
   it('scopes getRequestsForUser to the given requester and paginates', async () => {
@@ -65,11 +91,11 @@ describe('RequestsService', () => {
     expect(result).toEqual({ items: [{ id: 'req-1' }], total: 1, skip: 0, take: 20 });
   });
 
-  it('paginates getRequests without leaking a second user department scope', async () => {
-    await service.getRequests(20, 20);
+  it('paginates getRequests without filtering company-wide roles', async () => {
+    await service.getRequests({ id: 'user-1', role: 'gerencia', department: 'x' }, 20, 20);
 
-    expect(prisma.request.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
-    expect(prisma.request.count).toHaveBeenCalledWith();
+    expect(prisma.request.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {}, skip: 20, take: 20 }));
+    expect(prisma.request.count).toHaveBeenCalledWith({ where: {} });
   });
 
   it('getStats aggregates counts by status independently of the list pagination', async () => {
@@ -78,7 +104,7 @@ describe('RequestsService', () => {
       { status: 'approved', _count: 5 },
     ]);
 
-    const stats = await service.getStats();
+    const stats = await service.getStats({ id: 'user-1', role: 'gerencia', department: 'x' });
 
     expect(stats).toEqual({ total: 8, byStatus: { pending: 3, approved: 5 } });
   });

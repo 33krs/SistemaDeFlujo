@@ -1,8 +1,13 @@
-FROM node:20-alpine as build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
+# Same origin as the app: nginx forwards /api to the backend.
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_DEMO_MODE=false
+ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
 RUN npm run build
 
 FROM nginx:alpine

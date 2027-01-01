@@ -6,9 +6,10 @@ import { NotificationsService } from '../../notifications/notifications.service.
 describe('EscalationProcessor', () => {
   let processor: EscalationProcessor;
   let prisma: {
-    approvalStep: { findUnique: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+    approvalStep: { findUnique: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> };
     request: { update: ReturnType<typeof vi.fn> };
     user: { findMany: ReturnType<typeof vi.fn> };
+    $transaction: ReturnType<typeof vi.fn>;
   };
   let notifications: { notifyUser: ReturnType<typeof vi.fn>; notifyUsers: ReturnType<typeof vi.fn> };
 
@@ -22,9 +23,10 @@ describe('EscalationProcessor', () => {
 
   beforeEach(async () => {
     prisma = {
-      approvalStep: { findUnique: vi.fn(), update: vi.fn().mockResolvedValue({}) },
+      approvalStep: { findUnique: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       request: { update: vi.fn().mockResolvedValue({}) },
       user: { findMany: vi.fn().mockResolvedValue([{ id: 'gerencia-1' }, { id: 'gerencia-2' }]) },
+      $transaction: vi.fn().mockImplementation((work) => work(prisma)),
     };
     notifications = { notifyUser: vi.fn().mockResolvedValue(undefined), notifyUsers: vi.fn().mockResolvedValue(undefined) };
 
@@ -48,13 +50,23 @@ describe('EscalationProcessor', () => {
 
     await processor.process({ name: 'check-timeout', data: { stepId: 'step-1' } } as any);
 
-    expect(prisma.approvalStep.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'step-1' }, data: expect.objectContaining({ status: 'escalated' }) })
+    expect(prisma.approvalStep.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'step-1', status: 'pending' }, data: expect.objectContaining({ status: 'escalated' }) })
     );
     expect(prisma.request.update).toHaveBeenCalledWith({
       where: { id: 'req-1' },
       data: { status: 'escalated' },
     });
+  });
+
+  it('does nothing else when a signature lands while escalating', async () => {
+    prisma.approvalStep.findUnique.mockResolvedValue(pendingStep);
+    prisma.approvalStep.updateMany.mockResolvedValue({ count: 0 });
+
+    await processor.process({ name: 'check-timeout', data: { stepId: 'step-1' } } as any);
+
+    expect(prisma.request.update).not.toHaveBeenCalled();
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
   });
 
   it('notifies the requester and the fallback (gerencia) role', async () => {
@@ -77,7 +89,7 @@ describe('EscalationProcessor', () => {
 
     await processor.process({ name: 'check-timeout', data: { stepId: 'step-1' } } as any);
 
-    expect(prisma.approvalStep.update).not.toHaveBeenCalled();
+    expect(prisma.approvalStep.updateMany).not.toHaveBeenCalled();
     expect(prisma.request.update).not.toHaveBeenCalled();
     expect(notifications.notifyUser).not.toHaveBeenCalled();
   });

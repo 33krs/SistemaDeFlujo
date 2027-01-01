@@ -2,6 +2,8 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { join } from 'node:path';
 import { mkdir, unlink } from 'node:fs/promises';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthUser } from '../auth/current-user.decorator.js';
+import { visibleRequestsWhere } from '../common/request-visibility.js';
 
 export const UPLOADS_DIR = join(process.cwd(), 'uploads');
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -42,8 +44,24 @@ export class AttachmentsService {
     });
   }
 
-  async listForRequest(requestId: string) {
+  /** Answers "not found" for hidden requests, so their existence is not revealed. */
+  async assertCanView(requestId: string, user: AuthUser) {
+    const req = await this.prisma.request.findFirst({
+      where: { AND: [{ id: requestId }, visibleRequestsWhere(user)] },
+      select: { id: true },
+    });
+    if (!req) throw new NotFoundException('Solicitud no encontrada');
+  }
+
+  async listForRequest(requestId: string, user: AuthUser) {
+    await this.assertCanView(requestId, user);
     return this.prisma.attachment.findMany({ where: { requestId }, orderBy: { createdAt: 'asc' } });
+  }
+
+  async getForDownload(id: string, user: AuthUser) {
+    const attachment = await this.getById(id);
+    await this.assertCanView(attachment.requestId, user);
+    return attachment;
   }
 
   async getById(id: string) {

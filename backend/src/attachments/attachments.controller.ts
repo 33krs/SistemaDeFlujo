@@ -16,6 +16,7 @@ import { diskStorage } from 'multer';
 import { extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { unlink } from 'node:fs/promises';
 import { Response } from 'express';
 import { AttachmentsService, ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, UPLOADS_DIR } from './attachments.service.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
@@ -50,18 +51,25 @@ export class AttachmentsController {
   ) {
     if (!file) throw new BadRequestException('No se recibió ningún archivo');
 
-    await this.attachmentsService.assertCanUpload(requestId, user.id);
+    try {
+      await this.attachmentsService.assertCanView(requestId, user);
+      await this.attachmentsService.assertCanUpload(requestId, user.id);
+    } catch (e) {
+      // Multer has already written the file by the time access can be checked.
+      if (file.path) await unlink(file.path).catch(() => undefined);
+      throw e;
+    }
     return this.attachmentsService.saveMetadata(requestId, user.id, file);
   }
 
   @Get('requests/:requestId/attachments')
-  async list(@Param('requestId') requestId: string) {
-    return this.attachmentsService.listForRequest(requestId);
+  async list(@Param('requestId') requestId: string, @CurrentUser() user: AuthUser) {
+    return this.attachmentsService.listForRequest(requestId, user);
   }
 
   @Get('attachments/:id/download')
-  async download(@Param('id') id: string, @Res() res: Response) {
-    const attachment = await this.attachmentsService.getById(id);
+  async download(@Param('id') id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const attachment = await this.attachmentsService.getForDownload(id, user);
     const filePath = this.attachmentsService.resolvePath(attachment.storageKey);
 
     if (!existsSync(filePath)) {

@@ -50,8 +50,9 @@ describe('RequestsController', () => {
   });
 
   it('passes through explicit pagination params', async () => {
-    await controller.getRequests({ skip: 40, take: 10 });
+    const admin = { id: 'user-1', role: 'gerencia', department: 'x' };
+    await controller.getRequests(admin, { skip: 40, take: 10 });
 
-    expect(requestsService.getRequests).toHaveBeenCalledWith(40, 10);
+    expect(requestsService.getRequests).toHaveBeenCalledWith(admin, 40, 10);
   });
 });
