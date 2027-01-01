@@ -44,7 +44,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T11 | S11 | inline | done | ee6b8c9, 46cb5db |
 | T12 | S12 | inline | done | 46cb5db |
 | T13 | S13 | inline | done | 685d264; passes on a clean compose stack |
-| T14 | S14 | inline | partial: demo mode done, public HTTPS site waits for a hosting decision | 4d04cf9; reset verified on a throwaway stack |
+| T14 | S14 | inline | partial: demo mode done, public HTTPS site postponed by the user (L12) | 4d04cf9; reset verified on a throwaway stack |
 | T15 | S15 | inline | partial: demo link waits for T14 | 4e8fd98 |
 | T16 | S17 | inline | done | 72e077c; RED 3 e2e, GREEN |
 | T17 | S18 | inline | done | fd7a99c, f85c028, 4fe65ba; RED 8 unit, GREEN |
@@ -62,3 +62,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L9 (2026-12-31) Native review of 6602167..fix/phase-2-security: high, consent `granted`, approved and acknowledged (review-cd9bdbeaff05947c). Advisory notes: non-atomic escalation (R3-001, R4-001) already fixed in 72e077c; R3-002 (custom approver role cannot see its request) is not reachable because rules only accept APPROVER_ROLES; open: R4-002 a queue failure after a committed signature returns an error and leaves the next step without timer or notification (predates this work), R3-003 no frontend test for the vacation payload or the buttons on escalated steps.
 - L10 (2026-12-31) Native review of phases 3-6 and verification fixes (base 74abf56 and earlier): high, consent `granted`, approved and acknowledged (review-fffba5a138ad24a0), eight advisory notes, all addressed with the two open ones from L9. Checks: 124 unit, 39 backend e2e (each suite also alone on an empty database), 10 frontend, browser test on a clean compose stack; a restart kept a deactivated rule; with Redis stopped, signing and creating answered 201 in about 3 s (before: no answer in 90 s); the old build did not listen without Redis. Not checked: whether a timer queued during an outage is scheduled once Redis returns. Kept by design: a fresh empty database gets public-PIN demo accounts, listening on localhost only.
 - L11 (2026-12-31) Native review of the fix commits: high, consent `granted`, approved and acknowledged (review-39ae5f1c46ca0dc5). R3-001 does not apply (`fileParallelism: false`). Open: R4-001 a restart during a Redis outage loses the pending escalation timer and nothing reschedules it (the gap predates this work; comment corrected); R4-002 signing a step with a successor can take about 6 s during an outage, because the 3 s limit is per queue call.
+- L12 (2026-12-31) "todavia no lo quiero publicar". The public demo site is postponed; no hosting is chosen and nothing is pushed. Next step when the user resumes it: T14.
