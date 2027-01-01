@@ -39,7 +39,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T6 | S6 | inline | done | 870934c; RED 2 e2e, GREEN |
 | T7 | S7 | inline | done | 8cac140, 870934c; RED 2 e2e, GREEN |
 | T8 | S8 | inline | done | 8c41a9d, 7c795a2; clean clone: compose up, 2MB upload, two signatures, approved |
-| T9 | S9 | inline | done | ea91093; every step replayed locally on a fresh clone and database; not run on GitHub |
+| T9 | S9 | inline | done | ea91093; every step replayed locally on a fresh clone and database; passed on GitHub in PR #1 |
 | T10 | S10 | inline | done | ee6b8c9 |
 | T11 | S11 | inline | done | ee6b8c9, 46cb5db |
 | T12 | S12 | inline | done | 46cb5db |
@@ -64,3 +64,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L11 (2026-12-31) Native review of the fix commits: high, consent `granted`, approved and acknowledged (review-39ae5f1c46ca0dc5). R3-001 does not apply (`fileParallelism: false`). Open: R4-001 a restart during a Redis outage loses the pending escalation timer and nothing reschedules it (the gap predates this work; comment corrected); R4-002 signing a step with a successor can take about 6 s during an outage, because the 3 s limit is per queue call.
 - L12 (2026-12-31) "todavia no lo quiero publicar". The public demo site is postponed; no hosting is chosen and nothing is pushed. Next step when the user resumes it: T14.
 - L13 (2026-12-31) "si, hazlo" and "Un solo PR": push `fix/verification-findings` to `origin` and open one pull request into `main` (delivery `single-pr`, accepted size exception). The public demo stays unpublished and the phase branches stay local.
+- L14 (2026-12-31) PR #1 (https://github.com/33krs/SistemaDeFlujo/pull/1) opened at ba0f3c1: CI passed on its first GitHub run (backend lint, types, unit, e2e, build; frontend lint, tests, build). The Playwright test does not run in CI. The PR is mergeable; merging is the user's decision.
