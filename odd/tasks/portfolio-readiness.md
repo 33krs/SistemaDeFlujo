@@ -24,6 +24,7 @@ Delivery: `ask-on-risk`, no push without confirmation. Test runner: `npx vitest 
 - **S16** Found while implementing: a wrong PIN while signing answered 401 and the web app ended the session. It answers 403 now.
 - **S17** Found by verification: default ports exposed public-PIN accounts; demo sessions broke after a reset; the reset could fail under load or on an undeletable file; escalation used two writes; uploads stayed on disk after a refusal and parallel PIN guesses passed the lockout (both predate this work).
 - **S18** Found by native review: startup waited for Redis; a failed demo reset was silent; a container restart recreated demo accounts and the demo rule; a queue outage failed or hung signing and creating after the data was saved; no frontend test for the vacation payload or escalated-step buttons.
+- **S19** Signing dialog: remove the claim "Esta acción tiene validez legal"; the demo cannot promise it.
 
 Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. Las exportaciones se rotulan como ejemplo."
 
@@ -48,6 +49,7 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 | T15 | S15 | inline | partial: demo link waits for T14 | 4e8fd98 |
 | T16 | S17 | inline | done | 72e077c; RED 3 e2e, GREEN |
 | T17 | S18 | inline | done | fd7a99c, f85c028, 4fe65ba; RED 8 unit, GREEN |
+| T18 | S19 | inline | done | 7ee8221; RED 1 frontend test, GREEN 11/11, lint (warnings only), build |
 
 ## Log
 
@@ -65,3 +67,4 @@ Out of scope: "Multiempresa, app móvil e integración real con SII o Previred. 
 - L12 (2026-12-31) "todavia no lo quiero publicar". The public demo site is postponed; no hosting is chosen and nothing is pushed. Next step when the user resumes it: T14.
 - L13 (2026-12-31) "si, hazlo" and "Un solo PR": push `fix/verification-findings` to `origin` and open one pull request into `main` (delivery `single-pr`, accepted size exception). The public demo stays unpublished and the phase branches stay local.
 - L14 (2026-12-31) PR #1 (https://github.com/33krs/SistemaDeFlujo/pull/1) opened at ba0f3c1: CI passed on its first GitHub run (backend lint, types, unit, e2e, build; frontend lint, tests, build). The Playwright test does not run in CI. The PR is mergeable; merging is the user's decision.
+- L15 (2026-12-31) "si, sacalo y haz eso": remove the legal validity text, push it with the log notes to `fix/verification-findings`, and merge PR #1 into `main` with a merge commit if CI passes.
